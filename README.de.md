@@ -16,6 +16,26 @@ Tailsitter und andere VTOL-Layouts möglich, die ArduPilot oder iNav so nicht vo
 > ⚠️ **Experimentelle Software, Nutzung auf eigene Gefahr.** Bei Tests am Tisch, Motortest und ESC-Kalibrierung
 > immer die Propeller abnehmen. Keinerlei Gewährleistung (siehe [LICENSE](LICENSE)).
 
+## Screenshots
+
+<p align="center"><img src="docs/img/video.jpg" alt="Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter)" width="100%"></p>
+<p align="center"><i>Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter)</i></p>
+
+<p align="center"><img src="docs/img/logview.jpg" alt="Log-Viewer mit 3D-Wiedergabe und Diagrammen" width="100%"></p>
+<p align="center"><i>Log-Viewer mit 3D-Wiedergabe und Diagrammen</i></p>
+
+| Live-Ansicht | OSD-Editor |
+|---|---|
+| <img src="docs/img/live.jpg" alt="Live-Ansicht"> | <img src="docs/img/osd.jpg" alt="OSD-Editor"> |
+
+| Overlay Studio | Firmware-Update über WLAN |
+|---|---|
+| <img src="docs/img/overlay-studio.jpg" alt="Overlay Studio"> | <img src="docs/img/firmware.jpg" alt="Firmware-Update über WLAN"> |
+
+| Flugbericht (PDF, im Modell erstellt) | | |
+|---|---|---|
+| <img src="docs/img/flight-report-1.jpg" alt="Flugbericht (PDF, im Modell erstellt) 1"> | <img src="docs/img/flight-report-2.jpg" alt="Flugbericht (PDF, im Modell erstellt) 2"> | <img src="docs/img/flight-report-3.jpg" alt="Flugbericht (PDF, im Modell erstellt) 3"> |
+
 ## Funktionen
 
 - **Mixer:** Quad X, Bicopter-Tailsitter, Quad-VTOL (Flugzeug + Quad X, auch V-Leitwerk), eigener Tabellen-Mixer;

@@ -15,6 +15,26 @@ makes tailsitters and other VTOL layouts possible that ArduPilot or iNav do not 
 > ⚠️ **Experimental software. Use at your own risk.** Always remove the propellers for bench tests, motor tests and
 > ESC calibration. There is no warranty of any kind (see [LICENSE](LICENSE)).
 
+## Screenshots
+
+<p align="center"><img src="docs/img/video.jpg" alt="Flight video with overlay from Overlay Studio (Goblin130, bicopter tailsitter)" width="100%"></p>
+<p align="center"><i>Flight video with overlay from Overlay Studio (Goblin130, bicopter tailsitter)</i></p>
+
+<p align="center"><img src="docs/img/logview.jpg" alt="Log viewer with 3D replay and charts" width="100%"></p>
+<p align="center"><i>Log viewer with 3D replay and charts</i></p>
+
+| Live view | OSD editor |
+|---|---|
+| <img src="docs/img/live.jpg" alt="Live view"> | <img src="docs/img/osd.jpg" alt="OSD editor"> |
+
+| Overlay Studio | Firmware update over WiFi |
+|---|---|
+| <img src="docs/img/overlay-studio.jpg" alt="Overlay Studio"> | <img src="docs/img/firmware.jpg" alt="Firmware update over WiFi"> |
+
+| Flight report (PDF, generated on the vehicle) | | |
+|---|---|---|
+| <img src="docs/img/flight-report-1.jpg" alt="Flight report (PDF, generated on the vehicle) 1"> | <img src="docs/img/flight-report-2.jpg" alt="Flight report (PDF, generated on the vehicle) 2"> | <img src="docs/img/flight-report-3.jpg" alt="Flight report (PDF, generated on the vehicle) 3"> |
+
 ## Features
 
 - **Mixers:** Quad X, bicopter tailsitter, quad plane VTOL (airplane + Quad X, also V-tail), custom table mixer;
