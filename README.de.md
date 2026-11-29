@@ -1,4 +1,7 @@
-<p align="center"><img src="docs/img/wovFC_logo.svg" alt="wovFC" width="320"></p>
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/wovFC_logo_dark.svg">
+  <img src="docs/img/wovFC_logo.svg" alt="wovFC" width="320">
+</picture></p>
 
 <p align="center"><b>Fluglageregelung für Multikopter, Flugzeuge und VTOLs, mit Web-Konfigurator, SD-Fluglog und Flugbericht.</b><br>
 <a href="README.md">English</a> · <a href="CHANGELOG.md">Changelog</a> · Lizenz: <a href="LICENSE">GPL-3.0-or-later</a></p>

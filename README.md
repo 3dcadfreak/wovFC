@@ -1,4 +1,7 @@
-<p align="center"><img src="docs/img/wovFC_logo.svg" alt="wovFC" width="320"></p>
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/wovFC_logo_dark.svg">
+  <img src="docs/img/wovFC_logo.svg" alt="wovFC" width="320">
+</picture></p>
 
 <p align="center"><b>Attitude control for multicopters, airplanes and VTOLs, with a web configurator, SD flight log and flight report.</b><br>
 <a href="README.de.md">Deutsch</a> · <a href="CHANGELOG.md">Changelog</a> · License: <a href="LICENSE">GPL-3.0-or-later</a></p>
