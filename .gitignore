@@ -1,0 +1,16 @@
+# Arduino / PlatformIO build output
+build/
+*.bin
+*.elf
+*.hex
+*.map
+.pio/
+.vscode/
+# Flight logs and generated media (keep your own logs out of the repository)
+*.BIN
+*.mp4
+log*.pdf
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
