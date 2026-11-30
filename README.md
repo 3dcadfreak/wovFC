@@ -18,6 +18,15 @@ makes tailsitters and other VTOL layouts possible that ArduPilot or iNav do not 
 > ⚠️ **Experimental software. Use at your own risk.** Always remove the propellers for bench tests, motor tests and
 > ESC calibration. There is no warranty of any kind (see [LICENSE](LICENSE)).
 
+## Try it online
+
+No hardware needed: the configurator runs in demo mode with simulated data, right in the browser.
+
+- **[Open the configurator in demo mode](http://www.wov.at/wovFC/?demo)** – all tabs, live view, OSD editor, parameters
+- **[Download a real flight log](http://www.wov.at/wovFC/wovFC_log00063.bin)** (Goblin130, bicopter tailsitter, 4 min with
+  14 transitions) – open it in the tab **Logs** → *Open file …* for the 3D replay and charts, or in the
+  [Overlay Studio](tools/overlay-studio/index.html) for a video overlay
+
 ## Screenshots
 
 <p align="center"><img src="docs/img/video.jpg" alt="Flight video with overlay from Overlay Studio (Goblin130, bicopter tailsitter)" width="100%"></p>

@@ -19,6 +19,15 @@ Tailsitter und andere VTOL-Layouts möglich, die ArduPilot oder iNav so nicht vo
 > ⚠️ **Experimentelle Software, Nutzung auf eigene Gefahr.** Bei Tests am Tisch, Motortest und ESC-Kalibrierung
 > immer die Propeller abnehmen. Keinerlei Gewährleistung (siehe [LICENSE](LICENSE)).
 
+## Online ausprobieren
+
+Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten direkt im Browser.
+
+- **[Konfigurator im Demo-Modus öffnen](http://www.wov.at/wovFC/?demo)** – alle Tabs, Live-Ansicht, OSD-Editor, Parameter
+- **[Echtes Fluglog herunterladen](http://www.wov.at/wovFC/wovFC_log00063.bin)** (Goblin130, Bicopter-Tailsitter, 4 min mit
+  14 Transitionen) – im Tab **Logs** → *Datei öffnen …* laden für 3D-Wiedergabe und Diagramme, oder im
+  [Overlay Studio](tools/overlay-studio/index.html) für ein Video-Overlay
+
 ## Screenshots
 
 <p align="center"><img src="docs/img/video.jpg" alt="Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter)" width="100%"></p>
