@@ -66,7 +66,7 @@ Two hardware variants are supported by **the same sketches** (since v0.41):
 | Bridge (WiFi, SD, report) | Waveshare ESP32-S3-Zero | ESP32 #2: Waveshare ESP32-S3-Zero |
 | Link | 2 UARTs | SPI, 8 MHz |
 | FPV OSD drawn by | Teensy (Serial7) | ESP32 #2 |
-| Carrier board | – | wovFC carrier board v1.0 |
+| Carrier board | wovFC carrier board v2.4 | wovFC carrier board v1.0 |
 | Wiring | [PDF](docs/wiring/wovFC_Verkabelung_Teensy_ESP32.pdf) | [PDF](docs/wiring/wovFC_Verkabelung_v1.0_ESP32x2.pdf) |
 
 Common parts: MPU6050 IMU (GY-521, I2C), ELRS receiver (CRSF or SBUS), Adafruit 4682 microSD breakout,
