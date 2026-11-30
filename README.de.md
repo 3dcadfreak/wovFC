@@ -25,6 +25,7 @@ Tailsitter und andere VTOL-Layouts möglich, die ArduPilot oder iNav so nicht vo
 Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten direkt im Browser.
 
 - **[Online-Demo-Seite](https://3dcadfreak.github.io/wovFC/)** – Übersicht mit allen Links
+- **[Flugvideo auf YouTube](https://youtu.be/wXkVFewqWEg)** – Goblin130 mit dem Overlay aus dem Overlay Studio
 - **[Konfigurator im Demo-Modus](https://3dcadfreak.github.io/wovFC/configurator/?demo)** – alle Tabs, Live-Ansicht, OSD-Editor, Parameter
 - **[Log-Viewer mit einem echten Flug](https://3dcadfreak.github.io/wovFC/configurator/?demo&log=../demo/wovFC_log00063.bin)** (Goblin130,
   Bicopter-Tailsitter, 4 min mit 14 Transitionen) – 3D-Wiedergabe und Diagramme, das Log öffnet sich von selbst
@@ -34,8 +35,8 @@ Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten 
 
 ## Screenshots
 
-<p align="center"><img src="docs/img/video.jpg" alt="Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter)" width="100%"></p>
-<p align="center"><i>Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter)</i></p>
+<p align="center"><a href="https://youtu.be/wXkVFewqWEg"><img src="docs/img/video.jpg" alt="Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter)" width="100%"></a></p>
+<p align="center"><i>Flugvideo mit Overlay aus dem Overlay Studio (Goblin130, Bicopter-Tailsitter) – <a href="https://youtu.be/wXkVFewqWEg">▶ auf YouTube ansehen</a></i></p>
 
 <p align="center"><img src="docs/img/logview.jpg" alt="Log-Viewer mit 3D-Wiedergabe und Diagrammen" width="100%"></p>
 <p align="center"><i>Log-Viewer mit 3D-Wiedergabe und Diagrammen</i></p>
