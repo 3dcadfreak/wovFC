@@ -25,8 +25,8 @@ No hardware needed: the configurator runs in demo mode with simulated data, righ
 - **[Open the configurator in demo mode](http://www.wov.at/wovFC/?demo)** – all tabs, live view, OSD editor, parameters
 - **[Download a real flight log](http://www.wov.at/wovFC/wovFC_log00063.bin)** (Goblin130, bicopter tailsitter, 4 min with
   14 transitions) – open it in the tab **Logs** → *Open file …* for the 3D replay and charts, or in the
-  [Overlay Studio](http://www.wov.at/wovFC/overlay-studio/) for a video overlay
-- **[Open the Overlay Studio](http://www.wov.at/wovFC/overlay-studio/)** – load the flight log, arrange the boxes and export a green-screen MP4 (Chrome, Edge, Safari 16.4+)
+  [Overlay Studio](http://www.wov.at/wovFC/overlay-studio/?lang=en) for a video overlay
+- **[Open the Overlay Studio](http://www.wov.at/wovFC/overlay-studio/?lang=en)** – load the flight log, arrange the boxes and export a green-screen MP4 (Chrome, Edge, Safari 16.4+)
 
 ## Screenshots
 
@@ -142,9 +142,9 @@ in the header of the flight controller sketch.
 ## Overlay Studio
 
 [`tools/overlay-studio/index.html`](tools/overlay-studio/index.html) runs entirely in the browser (Chrome, Edge,
-Safari 16.4+), also [online](http://www.wov.at/wovFC/overlay-studio/). Drop a wovFC `.bin` log in, choose the boxes (artificial horizon, tilt/transition, speed, altitude,
+Safari 16.4+), also [online](http://www.wov.at/wovFC/overlay-studio/?lang=en). Drop a wovFC `.bin` log in, choose the boxes (artificial horizon, tilt/transition, speed, altitude,
 power, sticks, GPS track …), arrange them, and export an H.264 MP4 on green background to lay over your flight
-video. The user interface is currently German.
+video. The user interface is available in English and German.
 
 ## Development
 
