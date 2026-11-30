@@ -11,6 +11,8 @@ and [`wovFC43_Bridge.ino`](firmware/wovFC43_Bridge/wovFC43_Bridge.ino).
   remaining charge from `bat_capacity`, warning below `bat_warn_pct`. Shown in the live view, OSD (new elements
   current and mAh, statistics page), CRSF telemetry, MSP, flight log (`BAT`: `Curr`, `CurrTot`, `RemPct`),
   statistics and PDF report. Correction of `cur_scale` from the charged mAh in the configurator.
+- Artificial horizon redrawn like a round attitude instrument (pitch ladder every 5°, roll scale with pointer,
+  aircraft symbol): live view, 3D viewer and Overlay Studio.
 - Log viewer: export of the GPS track as KML (Google Earth, 3D, coloured by flight phase) and GPX.
 - Configurator and Overlay Studio open a flight log from the address (`?log=…`).
 - Bridge v0.21: reads the longer data block of the FC (also the old one), OSD elements and report section for the
