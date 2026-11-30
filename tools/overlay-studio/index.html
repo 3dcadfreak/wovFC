@@ -27,7 +27,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "InterW",-appl
 header{display:flex;align-items:center;gap:14px;padding:14px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--card)}
 .logo{flex:none;color:var(--ink);line-height:0}.logo svg{height:40px;width:133px;display:block}
 header{flex-wrap:wrap}
-header .sub{color:var(--dim);font-size:14px}
+header .sub{color:var(--dim);font-size:14px;flex:1}
+.langsel{position:relative;margin-left:auto}
+.langsel>button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 9px;font-weight:600;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.langsel .flag{width:21px;height:14px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.2);display:block;flex:none}
+.langsel .caret{font-size:10px;color:var(--dim)}
+.langsel ul{position:absolute;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:60;min-width:150px}
+.langsel ul[hidden]{display:none}
+.langsel li button{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;border:none;background:none;color:var(--ink);padding:7px 10px;text-align:left;border-radius:6px;font-weight:600}
+.langsel li button:hover{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.langsel li button[aria-selected="true"]{font-weight:700;color:var(--blue2)}
 main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;padding:20px max(3vw,16px);align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.monitor{order:-1;position:static}}
 @media(max-width:520px){.transport{flex-wrap:wrap}.transport input[type=range]{flex:1 1 60%}#tdisp{min-width:0}}
@@ -73,7 +82,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-visibl
 </style>
 </head>
 <body>
-<header><div class="logo" id="hlogo" aria-label="wovFC"></div><div class="sub">Overlay Studio · Flug-Log → Green-Screen-Video</div></header>
+<header><div class="logo" id="hlogo" aria-label="wovFC"></div><div class="sub">Overlay Studio · Flug-Log → Green-Screen-Video</div>
+<div class="langsel" id="langSel">
+    <button id="btnLang" aria-haspopup="listbox" aria-expanded="false" title="Sprache / Language"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C8102E"/><rect y="6.67" width="30" height="6.67" fill="#fff"/></svg><span id="langCode">DE</span><span class="caret">▾</span></button>
+    <ul id="langList" role="listbox" hidden>
+      <li><button role="option" data-lang="de"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C8102E"/><rect y="6.67" width="30" height="6.67" fill="#fff"/></svg>Deutsch</button></li>
+      <li><button role="option" data-lang="en"><svg class="flag" viewBox="0 0 38 20" aria-hidden="true"><rect width="38" height="20" fill="#fff"/><path d="M0 0h38M0 3.08h38M0 6.15h38M0 9.23h38M0 12.31h38M0 15.38h38M0 18.46h38" stroke="#B22234" stroke-width="1.54" transform="translate(0 .77)"/><rect width="15.2" height="10.77" fill="#3C3B6E"/><g fill="#fff"><circle cx="1.6" cy="1.30" r=".55"/><circle cx="4.0" cy="1.30" r=".55"/><circle cx="6.4" cy="1.30" r=".55"/><circle cx="8.8" cy="1.30" r=".55"/><circle cx="11.2" cy="1.30" r=".55"/><circle cx="13.6" cy="1.30" r=".55"/><circle cx="2.8" cy="3.35" r=".55"/><circle cx="5.2" cy="3.35" r=".55"/><circle cx="7.6" cy="3.35" r=".55"/><circle cx="10.0" cy="3.35" r=".55"/><circle cx="12.4" cy="3.35" r=".55"/><circle cx="1.6" cy="5.40" r=".55"/><circle cx="4.0" cy="5.40" r=".55"/><circle cx="6.4" cy="5.40" r=".55"/><circle cx="8.8" cy="5.40" r=".55"/><circle cx="11.2" cy="5.40" r=".55"/><circle cx="13.6" cy="5.40" r=".55"/><circle cx="2.8" cy="7.45" r=".55"/><circle cx="5.2" cy="7.45" r=".55"/><circle cx="7.6" cy="7.45" r=".55"/><circle cx="10.0" cy="7.45" r=".55"/><circle cx="12.4" cy="7.45" r=".55"/><circle cx="1.6" cy="9.50" r=".55"/><circle cx="4.0" cy="9.50" r=".55"/><circle cx="6.4" cy="9.50" r=".55"/><circle cx="8.8" cy="9.50" r=".55"/><circle cx="11.2" cy="9.50" r=".55"/><circle cx="13.6" cy="9.50" r=".55"/></g></svg>English</button></li>
+    </ul>
+  </div>
+</header>
 <main>
 <section>
   <div class="card">
@@ -141,6 +158,46 @@ button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-visibl
 </main>
 <script>
 {
+/* ================================================================ language (German / English) */
+const LANG_KEY='wovOverlay.lang';
+let LANG=(()=>{const q=(location.search.match(/[?&]lang=(de|en)\b/i)||[])[1];if(q)return q.toLowerCase();
+  try{const v=JSON.parse(localStorage.getItem(LANG_KEY));if(v==='de'||v==='en')return v}catch(e){}return 'en'})();
+const T=(de,en)=>LANG==='en'?en:de;
+/* static page texts: German original -> English */
+const I18N={
+ 'Overlay Studio · Flug-Log → Green-Screen-Video':'Overlay Studio · flight log → green-screen video',
+ 'Log laden':'Load log','Boxen & Layout':'Boxes & layout',
+ '.bin-Datei hierher ziehen':'Drop a .bin file here','oder klicken zum Auswählen':'or click to choose',
+ 'Auflösung':'Resolution','Bildrate':'Frame rate','Eigene …':'Custom …','Alle an':'All on','Alle aus':'All off',
+ 'Horizont':'Horizon','Raster':'Grid','aus':'off','Rückgängig':'Undo','Layout zurücksetzen':'Reset layout',
+ 'Control attitude: Horizont im Schweben und im Vorwärtsflug in der Mitte (wie im Konfigurator „Live“). Airplane attitude: um den Transitionswinkel korrigiert, im Schweben zeigt die Nase senkrecht nach oben (nur Himmel). Nur bei VTOL-Logs wirksam.':
+  'Control attitude: horizon centred in hover and in forward flight (as in the configurator “Live”). Airplane attitude: corrected by the transition angle, in hover the nose points straight up (sky only). Only effective for VTOL logs.',
+ 'Boxen in der Vorschau verschieben (in die Box greifen) oder an Kante bzw. Ecke in der Größe ändern. Verschieben rastet am Raster und an Nachbarboxen (Abstand 12 px) ein, Größenänderung nur am Raster. 24 px zum Bildrand bleiben immer frei. Doppelklick setzt die Größe einer Box zurück. Werte bezogen auf 1080p.':
+  'Move boxes in the preview (grab inside a box) or resize them at an edge or corner. Moving snaps to the grid and to neighbouring boxes (12 px gap), resizing only to the grid. 24 px to the frame edge always stay free. Double-click resets the size of a box. Values refer to 1080p.',
+ 'Speichern':'Save','Löschen':'Delete','Exportieren':'Export','Importieren':'Import',
+ 'Video erstellen':'Create video','Zuerst ein Log laden.':'Load a log first.','MP4 herunterladen':'Download MP4',
+ 'Das Video beginnt beim Scharfschalten (Log-Zeit 0:00). In iMovie über das Flugvideo legen und „Green-/Blue-Screen“ wählen.':
+  'The video starts at arming (log time 0:00). In iMovie, place it over the flight video and choose “Green/Blue Screen”.',
+ 'Vorschau in verkleinerter Auflösung, Inhalt identisch mit dem Export.':'Preview at reduced resolution, content identical to the export.',
+ 'Gespeicherte Layouts':'Saved layouts','Name des Layouts':'Layout name','Abspielen':'Play','Zeit':'Time',
+};
+const I18N_ORIG=new Map();
+function applyStatic(){
+  document.documentElement.lang=LANG;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)||n.parentNode.closest('svg,#info,#boxes,#lsel,#status,#lstat,#dl,#go,#tdisp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  for(let n;n=w.nextNode();){
+    if(!I18N_ORIG.has(n))I18N_ORIG.set(n,n.data);
+    const o=I18N_ORIG.get(n),k=o.trim();if(!k||!I18N[k])continue;
+    n.data=LANG==='en'?o.replace(k,I18N[k]):o;
+  }
+  for(const el of document.querySelectorAll('[placeholder],[aria-label]')){
+    if(el.closest('svg')||el.id==='play')continue;
+    for(const a of ['placeholder','aria-label']){if(!el.hasAttribute(a))continue;
+      const k='i18n'+a.replace('-','');if(el.dataset[k]===undefined)el.dataset[k]=el.getAttribute(a);
+      const o=el.dataset[k];el.setAttribute(a,LANG==='en'&&I18N[o]?I18N[o]:o)}
+  }
+}
+
 /* ================================================================ DataFlash parser */
 const SZ={a:64,b:1,B:1,h:2,H:2,i:4,I:4,f:4,d:8,n:4,N:16,Z:64,c:2,C:2,e:4,E:4,L:4,M:1,q:8,Q:8};
 const TD=new TextDecoder('utf-8');
@@ -300,17 +357,17 @@ const LOGO_IMG=new Image();LOGO_IMG.src='data:image/svg+xml;charset=utf-8,'+enco
 const LOGO_AR=273/82;
 const PW=236,PH=236,Y0=1080-24-PH;
 const BOXES=[
- {id:'hdr',name:'Kopfzeile (Zeit, Modus)',x:24,y:24,w:470,h:104,need:null,mode:'fill'},
- {id:'msg',name:'Meldungen',x:24,y:140,w:470,h:106,need:'msg',mode:'fill',lim:[300,1200,64,240]},
- {id:'att',name:'Künstlicher Horizont',x:24,y:Y0,w:236,h:236,need:'att'},
- {id:'tilt',name:'Tilt / Transition',x:272,y:Y0,w:236,h:236,need:'tilt'},
- {id:'spd',name:'Geschwindigkeit',x:520,y:Y0,w:236,h:236,need:'fix'},
- {id:'alt',name:'Höhe / Vario',x:768,y:Y0,w:236,h:236,need:'fix'},
- {id:'pwr',name:'Power (Akku, Motoren)',x:768+236+12,y:Y0,w:250,h:236,need:'bat'},
- {id:'stk',name:'Sticks',x:768+236+12+250+12,y:Y0,w:224,h:236,need:'rc'},
- {id:'logo',name:'wovFC-Logo',x:1920-24-290,y:1080-24-104,w:290,h:104,need:null,lim:[144,720,52,260]},
- {id:'map',name:'GPS-Track',x:1920-24-290,y:24,w:290,h:290,need:'fix',mode:'fill',lim:[168,960,168,960]},
- {id:'lnk',name:'GPS / Funk-Status',x:1920-24-290,y:324,w:290,h:76,need:'gps'},
+ {id:'hdr',name:['Kopfzeile (Zeit, Modus)','Header (time, mode)'],x:24,y:24,w:470,h:104,need:null,mode:'fill'},
+ {id:'msg',name:['Meldungen','Messages'],x:24,y:140,w:470,h:106,need:'msg',mode:'fill',lim:[300,1200,64,240]},
+ {id:'att',name:['Künstlicher Horizont','Artificial horizon'],x:24,y:Y0,w:236,h:236,need:'att'},
+ {id:'tilt',name:['Tilt / Transition','Tilt / transition'],x:272,y:Y0,w:236,h:236,need:'tilt'},
+ {id:'spd',name:['Geschwindigkeit','Speed'],x:520,y:Y0,w:236,h:236,need:'fix'},
+ {id:'alt',name:['Höhe / Vario','Altitude / vario'],x:768,y:Y0,w:236,h:236,need:'fix'},
+ {id:'pwr',name:['Power (Akku, Motoren)','Power (battery, motors)'],x:768+236+12,y:Y0,w:250,h:236,need:'bat'},
+ {id:'stk',name:['Sticks','Sticks'],x:768+236+12+250+12,y:Y0,w:224,h:236,need:'rc'},
+ {id:'logo',name:['wovFC-Logo','wovFC logo'],x:1920-24-290,y:1080-24-104,w:290,h:104,need:null,lim:[144,720,52,260]},
+ {id:'map',name:['GPS-Track','GPS track'],x:1920-24-290,y:24,w:290,h:290,need:'fix',mode:'fill',lim:[168,960,168,960]},
+ {id:'lnk',name:['GPS / Funk-Status','GPS / link status'],x:1920-24-290,y:324,w:290,h:76,need:'gps'},
 ];
 const MARGIN=24,GAP=12;
 /* layout: positions in reference space (1920x1080); boxes in the right half stay anchored to the right edge */
@@ -485,7 +542,7 @@ function msgState(D,t){const act=D.msgs.filter(([tt])=>t-tt>=0&&t-tt<6).slice(-3
   const age=t-act[act.length-1][0];return {act,alpha:age<5.3?1:Math.max(0,(6-age)/0.7),h:16+30*act.length}}
 function drawMsg(g,D,t,st){
   const MWv=CUR?CUR.vw:MW,nch=Math.floor(52*MWv/470);panel(g,MWv,st.h);
-  st.act.forEach(([tt,s],i)=>{const col=/verloren/i.test(s)?C.orange:(/^Trans/.test(s)?C.cyan:C.white);
+  st.act.forEach(([tt,s],i)=>{const col=/verloren|lost/i.test(s)?C.orange:(/^Trans/.test(s)?C.cyan:C.white);
     const mm=Math.floor(tt/60),ss=Math.floor(tt-mm*60);
     T_(g,14,10+i*30,`${mm}:${String(ss).padStart(2,'0')}`,'f14',C.dim,'la');T_(g,66,10+i*30,s.length>nch?s.slice(0,nch-1)+'…':s,'f14',col,'la')});
 }
@@ -565,7 +622,7 @@ function drawEdit(g,s,Wv,ed,on){
     if(act&&ed.resizing){const t=`${Math.round(bw)} × ${Math.round(bh)}`;g.font='700 20px InterW';const tw=g.measureText(t).width;
       const lx=clamp(x+bw/2-tw/2-10,4,Wv-tw-24),ly=y+bh+12<1080-34?y+bh+12:y-42;
       g.fillStyle='rgba(0,0,0,0.75)';g.beginPath();g.roundRect(lx,ly,tw+20,30,8);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(t,lx+10,ly+15)}
-    if(b.id==='msg'&&(ed.show||act||hov)){g.font='600 18px InterW';g.fillStyle='rgba(0,0,0,0.55)';g.textAlign='left';g.textBaseline='bottom';g.fillText('Meldungen',x+4,y-8)}
+    if(b.id==='msg'&&(ed.show||act||hov)){g.font='600 18px InterW';g.fillStyle='rgba(0,0,0,0.55)';g.textAlign='left';g.textBaseline='bottom';g.fillText(T('Meldungen','Messages'),x+4,y-8)}
   }
   g.setLineDash([]);g.setTransform(1,0,0,1,0,0);
 }
@@ -627,14 +684,15 @@ async function pickConfig(W,H,fps){
 /* ================================================================ UI */
 const $=id=>document.getElementById(id);
 const pv=$('pv'),pg=pv.getContext('2d');
-let D=null,cur=0,playing=false,lastTs=0,busy=false,abort=false;
+let D=null,cur=0,playing=false,lastTs=0,busy=false,abort=false,STAT=['Zuerst ein Log laden.','Load a log first.',false],DLMB=null;
+function status(de,en,warn){STAT=[de,en,!!warn];const t=T(de,en);if(warn){$('status').innerHTML='';const sp=document.createElement('span');sp.className='warn';sp.textContent=t;$('status').appendChild(sp)}else $('status').textContent=t}
 const store={get(k,d){try{const v=localStorage.getItem('wovOverlay.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wovOverlay.'+k,JSON.stringify(v))}catch(e){}}};
 const on=Object.assign(Object.fromEntries(BOXES.map(b=>[b.id,true])),store.get('boxes',{}));
 function available(b){if(!D)return true;return !b.need||!!D.has[b.need]}
 
 function buildBoxes(){
   $('boxes').innerHTML=BOXES.map(b=>{const av=available(b);
-    return `<label class="${av?'':'na'}"><input type="checkbox" data-id="${b.id}" ${on[b.id]&&av?'checked':''} ${av?'':'disabled'}><span>${b.name}${av?'':'<small>keine Daten</small>'}</span></label>`}).join('');
+    return `<label class="${av?'':'na'}"><input type="checkbox" data-id="${b.id}" ${on[b.id]&&av?'checked':''} ${av?'':'disabled'}><span>${T(...b.name)}${av?'':`<small>${T('keine Daten','no data')}</small>`}</span></label>`}).join('');
 }
 $('boxes').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;on[id]=e.target.checked;store.set('boxes',on);draw()});
 $('all').onclick=()=>{BOXES.forEach(b=>on[b.id]=true);store.set('boxes',on);buildBoxes();draw()};
@@ -659,7 +717,7 @@ const fmtT=t=>{const m=Math.floor(t/60);return `${m}:${(t-m*60).toFixed(1).padSt
 function draw(){
   ED.grid=+$('grid').value;renderFrame(pg,pv.width,pv.height,D,cur,on,D?ED:null);
   if(!D){const s=pv.height/1080;pg.setTransform(s,0,0,s,0,0);pg.fillStyle='rgba(0,0,0,0.55)';pg.font='700 40px InterW';pg.textAlign='center';pg.textBaseline='middle';
-    pg.fillText('Log-Datei laden, um die Vorschau zu sehen',pv.width/s/2,540);pg.setTransform(1,0,0,1,0,0)}
+    pg.fillText(T('Log-Datei laden, um die Vorschau zu sehen','Load a log file to see the preview'),pv.width/s/2,540);pg.setTransform(1,0,0,1,0,0)}
   $('tdisp').textContent=D?`${fmtT(cur)} / ${fmtT(D.dur)}`:'0:00.0 / 0:00';
 }
 $('scrub').addEventListener('input',e=>{cur=+e.target.value;draw()});
@@ -756,48 +814,52 @@ let layouts=store.get('layouts',{});
 const lmsg=t=>{$('lstat').textContent=t};
 function fillLayouts(sel){
   const names=Object.keys(layouts).sort((a,b)=>a.localeCompare(b,'de'));
-  $('lsel').innerHTML='<option value="">– gespeicherte Layouts –</option>'+names.map(n=>`<option>${n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
+  $('lsel').innerHTML=`<option value="">${T('– gespeicherte Layouts –','– saved layouts –')}</option>`+names.map(n=>`<option>${n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
   $('lsel').value=sel&&layouts[sel]?sel:'';$('ldel').disabled=!$('lsel').value;$('lexp').disabled=!names.length;
 }
 $('lsel').addEventListener('change',()=>{const n=$('lsel').value;$('ldel').disabled=!n;if(!n)return;
-  const before=snap();applyLayout(layouts[n]);if(before!==snap())pushUndo(before);$('lname').value=n;lmsg(`Layout „${n}“ geladen.`)});
-$('lsave').onclick=()=>{const n=$('lname').value.trim();if(!n){lmsg('Bitte zuerst einen Namen eingeben.');$('lname').focus();return}
+  const before=snap();applyLayout(layouts[n]);if(before!==snap())pushUndo(before);$('lname').value=n;lmsg(T(`Layout „${n}“ geladen.`,`Layout “${n}” loaded.`))});
+$('lsave').onclick=()=>{const n=$('lname').value.trim();if(!n){lmsg(T('Bitte zuerst einen Namen eingeben.','Please enter a name first.'));$('lname').focus();return}
   const exists=!!layouts[n];layouts[n]={pos:JSON.parse(JSON.stringify(POS)),on:{...on},saved:new Date().toISOString()};
-  store.set('layouts',layouts);fillLayouts(n);lmsg(exists?`Layout „${n}“ überschrieben.`:`Layout „${n}“ gespeichert.`)};
+  store.set('layouts',layouts);fillLayouts(n);lmsg(exists?T(`Layout „${n}“ überschrieben.`,`Layout “${n}” overwritten.`):T(`Layout „${n}“ gespeichert.`,`Layout “${n}” saved.`))};
 $('lname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('lsave').click()}});
 let delArm=null;
 $('ldel').onclick=()=>{const n=$('lsel').value;if(!n)return;
-  if(delArm!==n){delArm=n;$('ldel').textContent='Wirklich löschen?';setTimeout(()=>{delArm=null;$('ldel').textContent='Löschen'},3000);return}
-  delete layouts[n];delArm=null;$('ldel').textContent='Löschen';store.set('layouts',layouts);fillLayouts();lmsg(`Layout „${n}“ gelöscht.`)};
+  if(delArm!==n){delArm=n;$('ldel').textContent=T('Wirklich löschen?','Really delete?');setTimeout(()=>{delArm=null;$('ldel').textContent=T('Löschen','Delete')},3000);return}
+  delete layouts[n];delArm=null;$('ldel').textContent=T('Löschen','Delete');store.set('layouts',layouts);fillLayouts();lmsg(T(`Layout „${n}“ gelöscht.`,`Layout “${n}” deleted.`))};
 $('lexp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'wovFC Overlay Studio',version:1,layouts},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wovFC_overlay_layouts.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);lmsg(`${Object.keys(layouts).length} Layout(s) exportiert.`)};
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);lmsg(T(`${Object.keys(layouts).length} Layout(s) exportiert.`,`${Object.keys(layouts).length} layout(s) exported.`))};
 $('limp').onclick=()=>$('lfile').click();
 $('lfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text()),src=j.layouts||j;let n=0;
     for(const [k,v] of Object.entries(src))if(v&&typeof v==='object'&&v.pos){layouts[k]={pos:v.pos,on:v.on||{},saved:v.saved||new Date().toISOString()};n++}
-    if(!n)throw new Error('keine Layouts gefunden');store.set('layouts',layouts);fillLayouts();lmsg(`${n} Layout(s) importiert (gleichnamige überschrieben).`)}
-  catch(err){lmsg('Import fehlgeschlagen: '+err.message)}});
+    if(!n)throw new Error(T('keine Layouts gefunden','no layouts found'));store.set('layouts',layouts);fillLayouts();lmsg(T(`${n} Layout(s) importiert (gleichnamige überschrieben).`,`${n} layout(s) imported (same names overwritten).`))}
+  catch(err){lmsg(T('Import fehlgeschlagen: ','Import failed: ')+err.message)}});
 fillLayouts();
 
 
 function tick(ts){if(!playing)return;cur+=(ts-lastTs)/1000;lastTs=ts;if(cur>=D.dur){cur=D.dur;setPlay(false)}$('scrub').value=cur;draw();if(playing)requestAnimationFrame(tick)}
-function setPlay(p){playing=p;$('play').textContent=p?'❚❚':'▶';$('play').setAttribute('aria-label',p?'Pause':'Abspielen');if(p){if(cur>=D.dur)cur=0;lastTs=performance.now();requestAnimationFrame(tick)}}
+function setPlay(p){playing=p;$('play').textContent=p?'❚❚':'▶';$('play').setAttribute('aria-label',p?'Pause':T('Abspielen','Play'));if(p){if(cur>=D.dur)cur=0;lastTs=performance.now();requestAnimationFrame(tick)}}
 $('play').onclick=()=>setPlay(!playing);
 
+let INFO=null;
+const INFO_EN={Datei:'File',Modell:'Model',Frame:'Frame',Datum:'Date',Firmware:'Firmware',Dauer:'Duration',Meldungen:'Messages'};
+function renderInfo(){if(!INFO){$('info').innerHTML='';return}
+  $('info').innerHTML=INFO.map(([k,v])=>`<dt>${LANG==='en'?(INFO_EN[k]||k):k}</dt><dd>${String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</dd>`).join('')}
 async function loadFile(f){
-  if(!f)return;setPlay(false);$('status').textContent='Lese Log …';
+  if(!f)return;setPlay(false);status('Lese Log …','Reading log …');
   try{
     const buf=await f.arrayBuffer();const L=parseBin(buf);
-    if(!L.ATT&&!L.GPS)throw new Error('Keine ATT- oder GPS-Daten gefunden – ist das ein wovFC/ArduPilot-Log?');
+    if(!L.ATT&&!L.GPS)throw new Error(T('Keine ATT- oder GPS-Daten gefunden – ist das ein wovFC/ArduPilot-Log?','No ATT or GPS data found – is this a wovFC/ArduPilot log?'));
     D=derive(L,f.name);
-  }catch(e){D=null;$('status').innerHTML=`<span class="warn">Fehler: ${e.message}</span>`;buildBoxes();draw();return}
+  }catch(e){D=null;status('Fehler: '+e.message,'Error: '+e.message,true);buildBoxes();draw();return}
   const dm=Math.floor(D.dur/60),ds=Math.round(D.dur-dm*60);
-  $('info').innerHTML=[['Datei',f.name],...Object.entries(D.info),['Dauer',`${dm}:${String(ds).padStart(2,'0')} min`],['Meldungen',D.msgs.length]]
-    .map(([k,v])=>`<dt>${k}</dt><dd>${String(v).replace(/</g,'&lt;')}</dd>`).join('');
+  INFO=[['Datei',f.name],...Object.entries(D.info),['Dauer',`${dm}:${String(ds).padStart(2,'0')} min`],['Meldungen',D.msgs.length]];renderInfo();
   cur=0;$('scrub').max=D.dur;$('scrub').value=0;$('scrub').disabled=false;$('play').disabled=false;
   $('go').disabled=!('VideoEncoder' in window);
-  $('status').innerHTML='VideoEncoder' in window?'Bereit.':'<span class="warn">Dieser Browser kann keine Videos kodieren (WebCodecs fehlt). Bitte aktuelles Chrome, Edge oder Safari (ab 16.4) verwenden.</span>';
+  if('VideoEncoder' in window)status('Bereit.','Ready.');
+  else status('Dieser Browser kann keine Videos kodieren (WebCodecs fehlt). Bitte aktuelles Chrome, Edge oder Safari (ab 16.4) verwenden.','This browser cannot encode video (WebCodecs missing). Please use a current Chrome, Edge or Safari (16.4 or later).',true);
   $('dl').style.display='none';buildBoxes();attUi();draw();
 }
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
@@ -812,12 +874,12 @@ let lastUrl=null;
 $('go').onclick=async()=>{
   if(busy){abort=true;return}
   const {W,H,fps}=getRes();
-  setPlay(false);busy=true;abort=false;$('go').textContent='Abbrechen';$('dl').style.display='none';
-  const setP=(f,txt)=>{$('bar').style.width=(f*100).toFixed(1)+'%';$('status').textContent=txt};
+  setPlay(false);busy=true;abort=false;$('go').textContent=T('Abbrechen','Cancel');$('dl').style.display='none';
+  const setP=(f,de,en)=>{$('bar').style.width=(f*100).toFixed(1)+'%';status(de,en===undefined?de:en)};
   let encoder;
   try{
     const cfg=await pickConfig(W,H,fps);
-    if(!cfg)throw new Error(`H.264 in ${W}×${H} @ ${fps} fps wird von diesem Browser nicht unterstützt.`);
+    if(!cfg)throw new Error(T(`H.264 in ${W}×${H} @ ${fps} fps wird von diesem Browser nicht unterstützt.`,`H.264 at ${W}×${H} @ ${fps} fps is not supported by this browser.`));
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{alpha:false});
     const chunks=[];let desc=null,err=null;
     encoder=new VideoEncoder({output:(c,meta)=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);chunks.push({data:d,ts:c.timestamp,key:c.type==='key'});
@@ -832,26 +894,43 @@ $('go').onclick=async()=>{
       encoder.encode(fr,{keyFrame:i%gop===0});fr.close();
       while(encoder.encodeQueueSize>6){await new Promise(r=>setTimeout(r,2));if(err)throw err}
       if(i%10===0){const el=(performance.now()-t0)/1000,eta=i?el/i*(N-i):0;
-        setP(i/N,`Frame ${i} / ${N} · noch ca. ${Math.ceil(eta)} s`);await new Promise(r=>setTimeout(r,0))}
+        setP(i/N,`Frame ${i} / ${N} · noch ca. ${Math.ceil(eta)} s`,`Frame ${i} / ${N} · about ${Math.ceil(eta)} s left`);await new Promise(r=>setTimeout(r,0))}
     }
     await encoder.flush();encoder.close();encoder=null;
-    if(err)throw err;if(!desc)throw new Error('Encoder lieferte keine H.264-Konfiguration.');
-    setP(1,'Schreibe MP4 …');
+    if(err)throw err;if(!desc)throw new Error(T('Encoder lieferte keine H.264-Konfiguration.','The encoder delivered no H.264 configuration.'));
+    setP(1,'Schreibe MP4 …','Writing MP4 …');
     const blob=mp4(chunks,desc,W,H,fps);
     if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(blob);
     const base=(D.fileName||'log').replace(/\.bin$/i,'');
     const a=$('dl');a.href=lastUrl;a.download=`${base}_overlay_${W}x${H}_${fps}fps.mp4`;
-    a.textContent=`MP4 herunterladen (${(blob.size/1048576).toFixed(1)} MB)`;a.style.display='block';
-    setP(1,`Fertig: ${W}×${H}, ${fps} fps, ${fmtT(D.dur)} min · ${cfg.codec}`);
+    DLMB=(blob.size/1048576).toFixed(1);dlText();a.style.display='block';
+    setP(1,`Fertig: ${W}×${H}, ${fps} fps, ${fmtT(D.dur)} min · ${cfg.codec}`,`Done: ${W}×${H}, ${fps} fps, ${fmtT(D.dur)} min · ${cfg.codec}`);
     try{a.click()}catch(e){}
   }catch(e){
     if(encoder&&encoder.state!=='closed')try{encoder.close()}catch(_){}
-    $('bar').style.width='0';$('status').innerHTML=e.message==='abgebrochen'?'Abgebrochen.':`<span class="warn">Fehler: ${e.message||e}</span>`;
-  }finally{busy=false;$('go').textContent='Video erstellen'}
+    $('bar').style.width='0';if(e.message==='abgebrochen')status('Abgebrochen.','Cancelled.');else status('Fehler: '+(e.message||e),'Error: '+(e.message||e),true);
+  }finally{busy=false;$('go').textContent=T('Video erstellen','Create video')}
 };
 
-window.__wov={parseBin,derive,renderFrame,mp4,loadFile,on,BOXES,get D(){return D}};
-buildBoxes();
+function dlText(){if(DLMB!==null)$('dl').textContent=T(`MP4 herunterladen (${DLMB} MB)`,`Download MP4 (${DLMB} MB)`)}
+function applyLang(){
+  applyStatic();buildBoxes();fillLayouts($('lsel').value);renderInfo();dlText();
+  $('go').textContent=busy?T('Abbrechen','Cancel'):T('Video erstellen','Create video');
+  $('ldel').textContent=T('Löschen','Delete');$('play').setAttribute('aria-label',playing?'Pause':T('Abspielen','Play'));
+  status(...STAT);lmsg('');
+  const cur_=document.querySelector(`#langList button[data-lang="${LANG}"]`);
+  $('btnLang').replaceChild(cur_.querySelector('svg').cloneNode(true),$('btnLang').querySelector('svg'));
+  $('langCode').textContent=LANG.toUpperCase();
+  document.querySelectorAll('#langList button').forEach(b=>b.setAttribute('aria-selected',b.dataset.lang===LANG?'true':'false'));
+  draw();
+}
+function langListShow(v){const ul=$('langList');ul.hidden=!v;$('btnLang').setAttribute('aria-expanded',v?'true':'false')}
+$('btnLang').addEventListener('click',e=>{e.stopPropagation();langListShow($('langList').hidden)});
+document.querySelectorAll('#langList button').forEach(b=>b.addEventListener('click',()=>{LANG=b.dataset.lang;try{localStorage.setItem(LANG_KEY,JSON.stringify(LANG))}catch(e){}langListShow(false);applyLang()}));
+document.addEventListener('click',e=>{if(!$('langSel').contains(e.target))langListShow(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')langListShow(false)});
+window.__wov={parseBin,derive,renderFrame,mp4,loadFile,on,BOXES,get D(){return D},setLang:l=>{LANG=l;applyLang()}};
+applyLang();
 $('hlogo').innerHTML=LOGO_TPL.replace(/__WOV__/g,'currentColor');
 document.fonts.ready.then(()=>Promise.all(['600 12px InterW','700 12px InterW','700 12px InterD'].map(f=>document.fonts.load(f)).concat([LOGO_IMG.decode().catch(()=>{})]))).then(sizePreview,sizePreview);
 }
