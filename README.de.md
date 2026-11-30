@@ -68,7 +68,7 @@ Zwei Hardware-Varianten, **dieselben Sketches** (seit v0.41):
 | Verbindung | 2 UARTs | SPI, 8 MHz |
 | FPV-OSD zeichnet | Teensy (Serial7) | ESP32 Nr. 2 |
 | Trägerplatine | wovFC-Trägerplatine v2.4 | wovFC-Trägerplatine v1.0 |
-| Verkabelung | [PDF](docs/wiring/wovFC_Verkabelung_Teensy_ESP32.pdf) | [PDF](docs/wiring/wovFC_Verkabelung_v1.0_ESP32x2.pdf) |
+| Verkabelung | [PDF](docs/wiring/wovFC_Verkabelung_Teensy_ESP32.pdf) ([Englisch](docs/wiring/wovFC_Wiring_Teensy_ESP32.pdf)) | [PDF](docs/wiring/wovFC_Verkabelung_v1.0_ESP32x2.pdf) ([Englisch](docs/wiring/wovFC_Wiring_v1.0_ESP32x2.pdf)) |
 
 Gemeinsam: IMU MPU6050 (GY-521, I2C), ELRS-Empfänger (CRSF oder SBUS), microSD-Modul Adafruit 4682, optional
 u-blox-GPS, optional Spannungsteiler für die Akkuspannung, 5-V-BEC. Die ESP32-Bridge wird über eine
@@ -84,7 +84,7 @@ firmware/wovFC41_FC/        Flugsteuerung (Teensy 4.0 oder ESP32 Nr. 1)
 firmware/wovFC41_Bridge/    Bridge (ESP32-S3-Zero): WLAN, Konfigurator, SD-Log, PDF-Bericht, OTA, OSD (Variante B)
 configurator/index.html     Web-Konfigurator inkl. Log-Viewer (auch gzip-komprimiert im Bridge-Sketch eingebettet)
 tools/overlay-studio/       macht aus einem Fluglog ein Green-Screen-Overlay-Video (MP4) für den Videoschnitt
-docs/wiring/                Verkabelungspläne beider Varianten (PDF)
+docs/wiring/                Verkabelungspläne beider Varianten (PDF, Deutsch und Englisch)
 ```
 
 ## Erste Schritte

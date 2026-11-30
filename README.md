@@ -67,14 +67,14 @@ Two hardware variants are supported by **the same sketches** (since v0.41):
 | Link | 2 UARTs | SPI, 8 MHz |
 | FPV OSD drawn by | Teensy (Serial7) | ESP32 #2 |
 | Carrier board | wovFC carrier board v2.4 | wovFC carrier board v1.0 |
-| Wiring | [PDF](docs/wiring/wovFC_Verkabelung_Teensy_ESP32.pdf) | [PDF](docs/wiring/wovFC_Verkabelung_v1.0_ESP32x2.pdf) |
+| Wiring | [PDF](docs/wiring/wovFC_Wiring_Teensy_ESP32.pdf) ([German](docs/wiring/wovFC_Verkabelung_Teensy_ESP32.pdf)) | [PDF](docs/wiring/wovFC_Wiring_v1.0_ESP32x2.pdf) ([German](docs/wiring/wovFC_Verkabelung_v1.0_ESP32x2.pdf)) |
 
 Common parts: MPU6050 IMU (GY-521, I2C), ELRS receiver (CRSF or SBUS), Adafruit 4682 microSD breakout,
 optional u-blox GPS, optional voltage divider for the battery voltage, 5 V BEC. The ESP32 bridge is supplied from
 the BEC through a Schottky diode (e.g. 1N5819).
 
 Full pin assignments are in the header of [`wovFC41_FC.ino`](firmware/wovFC41_FC/wovFC41_FC.ino) and
-[`wovFC41_Bridge.ino`](firmware/wovFC41_Bridge/wovFC41_Bridge.ino). The wiring sheets are currently in German.
+[`wovFC41_Bridge.ino`](firmware/wovFC41_Bridge/wovFC41_Bridge.ino).
 
 ## Repository layout
 
@@ -83,7 +83,7 @@ firmware/wovFC41_FC/        flight controller sketch (Teensy 4.0 or ESP32 #1)
 firmware/wovFC41_Bridge/    bridge sketch (ESP32-S3-Zero): WiFi, configurator, SD log, PDF report, OTA, OSD (variant B)
 configurator/index.html     web configurator incl. log viewer (also embedded gzip-compressed in the bridge sketch)
 tools/overlay-studio/       turns a flight log into a green-screen video overlay (MP4) for video editing
-docs/wiring/                wiring sheets for both variants (PDF)
+docs/wiring/                wiring sheets for both variants (PDF, English and German)
 ```
 
 ## Getting started
