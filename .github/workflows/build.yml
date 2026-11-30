@@ -43,7 +43,7 @@ jobs:
           - { name: Bridge_UART, sketch: Bridge, board: esp_br, spi: "0", ext: bin }
           - { name: Bridge_SPI,  sketch: Bridge, board: esp_br, spi: "1", ext: bin }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: arduino/setup-arduino-cli@v2
 
@@ -79,7 +79,7 @@ jobs:
           cp "$src" "dist/${base}_${{ matrix.name }}.${{ matrix.ext }}"
           ls -l dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.name }}
           path: dist/*
