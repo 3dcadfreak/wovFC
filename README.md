@@ -83,14 +83,14 @@ Common parts: MPU6050 IMU (GY-521, I2C), ELRS receiver (CRSF or SBUS), Adafruit 
 optional u-blox GPS, optional voltage divider for the battery voltage, 5 V BEC. The ESP32 bridge is supplied from
 the BEC through a Schottky diode (e.g. 1N5819).
 
-Full pin assignments are in the header of [`wovFC41_FC.ino`](firmware/wovFC41_FC/wovFC41_FC.ino) and
-[`wovFC41_Bridge.ino`](firmware/wovFC41_Bridge/wovFC41_Bridge.ino).
+Full pin assignments are in the header of [`wovFC42_FC.ino`](firmware/wovFC42_FC/wovFC42_FC.ino) and
+[`wovFC42_Bridge.ino`](firmware/wovFC42_Bridge/wovFC42_Bridge.ino).
 
 ## Repository layout
 
 ```
-firmware/wovFC41_FC/        flight controller sketch (Teensy 4.0 or ESP32 #1)
-firmware/wovFC41_Bridge/    bridge sketch (ESP32-S3-Zero): WiFi, configurator, SD log, PDF report, OTA, OSD (variant B)
+firmware/wovFC42_FC/        flight controller sketch (Teensy 4.0 or ESP32 #1)
+firmware/wovFC42_Bridge/    bridge sketch (ESP32-S3-Zero): WiFi, configurator, SD log, PDF report, OTA, OSD (variant B)
 configurator/index.html     web configurator incl. log viewer (also embedded gzip-compressed in the bridge sketch)
 tools/overlay-studio/       turns a flight log into a green-screen video overlay (MP4) for video editing
 docs/wiring/                wiring sheets for both variants (PDF, English and German)
@@ -100,7 +100,7 @@ docs/wiring/                wiring sheets for both variants (PDF, English and Ge
 
 No external libraries are needed for either sketch.
 
-### 1. Flight controller: `firmware/wovFC41_FC`
+### 1. Flight controller: `firmware/wovFC42_FC`
 
 The board you select decides the hardware variant automatically.
 
@@ -109,7 +109,7 @@ The board you select decides the hardware variant automatically.
   USB CDC On Boot `Enabled`. Use a partition scheme with OTA if you want firmware updates over WiFi
   (e.g. the same as for the bridge).
 
-### 2. Bridge: `firmware/wovFC41_Bridge`
+### 2. Bridge: `firmware/wovFC42_Bridge`
 
 1. Set the hardware variant at the top of the sketch: `#define WOVFC_LINK_SPI 1` for variant B (2 × ESP32),
    `0` for variant A (Teensy).
@@ -148,11 +148,12 @@ video. The user interface is available in English and German.
 
 ## Development
 
-- Version numbers are shared by both sketches and the configurator (`wovFC41_FC` ↔ `wovFC41_Bridge`).
+- Version numbers are shared by both sketches and the configurator (`wovFC42_FC` ↔ `wovFC42_Bridge`).
 - The configurator page is stored twice: as `configurator/index.html` and gzip-compressed in the array `PAGE_GZ`
   of the bridge sketch. Every change to the page must be applied to both.
-- Code comments are in English. The configurator and the flight report are bilingual (German / English),
-  selected by the parameter `lang`; OSD texts are always English.
+- Code comments and all texts of the firmware are in English (since v0.42). The configurator and the flight report
+  are bilingual (German / English), selected by the parameter `lang`; with German the configurator translates the
+  messages of the firmware. OSD texts are always English.
 
 ## License
 

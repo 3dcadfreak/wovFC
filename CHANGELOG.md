@@ -1,7 +1,19 @@
 # Changelog
 
-Full details for every version are in the header of [`wovFC41_FC.ino`](firmware/wovFC41_FC/wovFC41_FC.ino)
-and [`wovFC41_Bridge.ino`](firmware/wovFC41_Bridge/wovFC41_Bridge.ino).
+Full details for every version are in the header of [`wovFC42_FC.ino`](firmware/wovFC42_FC/wovFC42_FC.ino)
+and [`wovFC42_Bridge.ino`](firmware/wovFC42_Bridge/wovFC42_Bridge.ino).
+
+## v0.42 – English
+- All texts of the flight controller are English: command replies and errors, `help`, `status`, `stats`, `gpstest`,
+  ESC calibration, firmware update, arming refusals, mixer names and output labels, and the messages in the flight
+  log (e.g. `Trans fwd …`, `Mode RATE`, `Date: …` instead of `Datum: …`).
+- Flight report (PDF on the vehicle) in German or English, following the parameter `lang`, with the same wording as
+  the PDF export of the configurator. Mixer names are shown in the language of the report.
+- Bridge (v0.20): serial monitor, `/api/info` and all error replies in English.
+- Configurator: with `lang 0` it shows all messages of the firmware in German (also those of the demo mode), reads
+  the new `Date:` line and older German logs alike.
+- Overlay Studio reads the `Date:` line of logs from v0.42 on.
+- No change to the control loop, the parameters or the EEPROM contents.
 
 ## v0.41 – Merge (first public release)
 - One flight control sketch (`wovFC41_FC.ino`) and one bridge sketch (`wovFC41_Bridge.ino`, bridge v0.19) for both
