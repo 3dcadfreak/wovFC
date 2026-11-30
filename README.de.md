@@ -26,7 +26,8 @@ Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten 
 - **[Konfigurator im Demo-Modus öffnen](http://www.wov.at/wovFC/?demo)** – alle Tabs, Live-Ansicht, OSD-Editor, Parameter
 - **[Echtes Fluglog herunterladen](http://www.wov.at/wovFC/wovFC_log00063.bin)** (Goblin130, Bicopter-Tailsitter, 4 min mit
   14 Transitionen) – im Tab **Logs** → *Datei öffnen …* laden für 3D-Wiedergabe und Diagramme, oder im
-  [Overlay Studio](tools/overlay-studio/index.html) für ein Video-Overlay
+  [Overlay Studio](http://www.wov.at/wovFC/overlay-studio/) für ein Video-Overlay
+- **[Overlay Studio öffnen](http://www.wov.at/wovFC/overlay-studio/)** – Fluglog laden, Boxen anordnen und als Green-Screen-MP4 exportieren (Chrome, Edge, Safari ab 16.4)
 
 ## Screenshots
 
@@ -143,7 +144,7 @@ Kopf des Flugsteuerungs-Sketches.
 ## Overlay Studio
 
 [`tools/overlay-studio/index.html`](tools/overlay-studio/index.html) läuft komplett im Browser (Chrome, Edge,
-Safari ab 16.4). wovFC-Log (`.bin`) hineinziehen, Boxen wählen (künstlicher Horizont, Tilt/Transition,
+Safari ab 16.4), auch [online](http://www.wov.at/wovFC/overlay-studio/). wovFC-Log (`.bin`) hineinziehen, Boxen wählen (künstlicher Horizont, Tilt/Transition,
 Geschwindigkeit, Höhe, Power, Sticks, GPS-Track …), anordnen und als H.264-MP4 auf grünem Hintergrund
 exportieren, um es über das Flugvideo zu legen.
 
