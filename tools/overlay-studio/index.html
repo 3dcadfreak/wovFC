@@ -124,6 +124,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-visibl
     <label class="row" style="margin-top:14px">Horizont
       <select id="attmode"><option value="ctl">Control attitude</option><option value="air">Airplane attitude</option></select></label>
     <p class="note" id="attnote" style="margin-top:0">Control attitude: Horizont im Schweben und im Vorwärtsflug in der Mitte (wie im Konfigurator „Live“). Airplane attitude: um den Transitionswinkel korrigiert, im Schweben zeigt die Nase senkrecht nach oben (nur Himmel). Nur bei VTOL-Logs wirksam.</p>
+    <label class="row">Horizont mit Kasten <input type="checkbox" id="attbox" checked></label>
     <label class="row">Raster
       <select id="grid"><option value="0">aus</option><option value="6">6 px</option><option value="12" selected>12 px</option><option value="24">24 px</option></select></label>
     <div class="mini"><button class="ghost" id="undo" disabled>Rückgängig</button><button class="ghost" id="reset">Layout zurücksetzen</button></div>
@@ -169,7 +170,7 @@ const I18N={
  'Log laden':'Load log','Boxen & Layout':'Boxes & layout',
  '.bin-Datei hierher ziehen':'Drop a .bin file here','oder klicken zum Auswählen':'or click to choose',
  'Auflösung':'Resolution','Bildrate':'Frame rate','Eigene …':'Custom …','Alle an':'All on','Alle aus':'All off',
- 'Horizont':'Horizon','Raster':'Grid','aus':'off','Rückgängig':'Undo','Layout zurücksetzen':'Reset layout',
+ 'Horizont':'Horizon','Horizont mit Kasten':'Horizon with box','Raster':'Grid','aus':'off','Rückgängig':'Undo','Layout zurücksetzen':'Reset layout',
  'Control attitude: Horizont im Schweben und im Vorwärtsflug in der Mitte (wie im Konfigurator „Live“). Airplane attitude: um den Transitionswinkel korrigiert, im Schweben zeigt die Nase senkrecht nach oben (nur Himmel). Nur bei VTOL-Logs wirksam.':
   'Control attitude: horizon centred in hover and in forward flight (as in the configurator “Live”). Airplane attitude: corrected by the transition angle, in hover the nose points straight up (sky only). Only effective for VTOL logs.',
  'Boxen in der Vorschau verschieben (in die Box greifen) oder an Kante bzw. Ecke in der Größe ändern. Verschieben rastet am Raster und an Nachbarboxen (Abstand 12 px) ein, Größenänderung nur am Raster. 24 px zum Bildrand bleiben immer frei. Doppelklick setzt die Größe einer Box zurück. Werte bezogen auf 1080p.':
@@ -387,35 +388,57 @@ function drawAtt(g,D,t){
   // Control attitude: attitude of the control frame (horizon centred in hover and forward flight, like the configurator).
   // Airplane attitude: corrected by the transition (transition_angle - tilt angle), so in hover the nose points up.
   // Log pitch + = nose down; the display uses nose up = +.
-  const A=D.L.ATT,air=ATTMODE==='air'&&isVtol(D);panel(g,PW,PH);
+  // Drawn like the round attitude instrument of the configurator (ahiMarkup, v0.43): dark blue bezel, pitch ladder
+  // every 5° (numbers at 10°) in the middle, fixed roll scale 10/20/30/45/60° with white index, yellow roll pointer
+  // turning with the horizon, yellow aircraft symbol.
+  const A=D.L.ATT,air=ATTMODE==='air'&&isVtol(D);
+  if(ATTBOX)panel(g,PW,PH);else if(CUR&&CUR.mode==='fit')g.translate(CUR.ox,CUR.oy);   // without box: instrument only
   const corr=air?(D.parm.transition_angle!==undefined?D.parm.transition_angle:90)-lin(D.L.TRAN,'Ang',t):0;
   // airplane attitude: no limit at 90°, so tipping back past vertical in hover stays visible (ladder 100°, 110° …)
-  const roll=near(A,'Roll',t),pitch=clamp(-near(A,'Pitch',t)+corr,air?-180:-85,air?180:85);
-  g.save();g.beginPath();g.arc(ACX,ACY,AR,0,2*Math.PI);g.clip();
-  g.translate(ACX,ACY);g.rotate(-roll*D2R);
-  const hy=pitch*PXD;
-  g.fillStyle=C.sky;g.fillRect(-AR*1.5,hy-2000,AR*3,2000);
-  g.fillStyle=C.ground;g.fillRect(-AR*1.5,hy,AR*3,2000);
-  Ln(g,[[-AR*1.5,hy],[AR*1.5,hy]],C.white,2);
-  for(let p=-180;p<=180;p+=5){
-    if(!p)continue;const y=(pitch-p)*PXD;if(Math.abs(y)>AR+10)continue;
-    const big=p%10===0,L=big?46:20;
-    Ln(g,[[-L/2,y],[L/2,y]],'rgba(255,255,255,0.9)',big?1.6:1.2);
-    if(big){T_(g,-L/2-6,y,String(Math.abs(p)),'f12',C.white,'rm');T_(g,L/2+6,y,String(Math.abs(p)),'f12',C.white,'lm')}
+  const roll=near(A,'Roll',t),pitch=clamp(-near(A,'Pitch',t)+corr,air?-180:-90,air?180:90);
+  // k: instrument units (diameter 200) -> px. Without box the instrument fills the box, so the frame sits tight
+  // around it and it can be moved up to the frame margin like any other box.
+  const k=(ATTBOX?AR:Math.min(PW,PH)/2-1)/99,K=2.8*k,maxDeg=air?170:90,rr=-roll*D2R;
+  g.save();g.translate(ACX,ACY);
+  Ci(g,0,0,99*k,'#1c3f78');
+  g.save();g.beginPath();g.arc(0,0,94*k,0,2*Math.PI);g.clip();
+  // sky / ground
+  g.save();g.rotate(rr);g.translate(0,pitch*K);
+  g.fillStyle='#2f78d6';g.fillRect(-400*k,-900*k,800*k,900*k);
+  g.fillStyle='#7a4a1f';g.fillRect(-400*k,0,800*k,900*k);
+  Ln(g,[[-400*k,0],[400*k,0]],C.white,1.6*k);
+  g.restore();
+  // pitch ladder only in the middle (r 72), so it stays clear of the roll scale
+  g.save();g.beginPath();g.arc(0,0,72*k,0,2*Math.PI);g.clip();g.rotate(rr);g.translate(0,pitch*K);
+  for(let a=5;a<=maxDeg;a+=5)for(const sg of [1,-1]){
+    const y=-sg*a*K;if(Math.abs(y+pitch*K)>90*k)continue;
+    const big=a%10===0,w=(big?24:8)*k;
+    Ln(g,[[-w,y],[w,y]],C.white,1.4*k);
+    if(big){T_(g,-w-4*k,y,String(a),'f12',C.white,'rm');T_(g,w+4*k,y,String(a),'f12',C.white,'lm')}
   }
   g.restore();
-  const ra=(-roll-90)*D2R,pa=ra+5*D2R,pb=ra-5*D2R;
-  Poly(g,[[ACX+(AR-14)*Math.cos(ra),ACY+(AR-14)*Math.sin(ra)],[ACX+(AR-26)*Math.cos(pa),ACY+(AR-26)*Math.sin(pa)],[ACX+(AR-26)*Math.cos(pb),ACY+(AR-26)*Math.sin(pb)]],C.yel);
-  Ci(g,ACX,ACY,AR+1,null,'rgba(255,255,255,0.8)',2);
-  for(const a of [-60,-45,-30,-20,-10,10,20,30,45,60,0]){
-    const r=(a-90)*D2R,r2=AR-([0,-30,30,-60,60].includes(a)?12:7);
-    Ln(g,[[ACX+(AR+1)*Math.cos(r),ACY+(AR+1)*Math.sin(r)],[ACX+r2*Math.cos(r),ACY+r2*Math.sin(r)]],C.white,2);
+  // vignette at the rim
+  const vg=g.createRadialGradient(0,0,75.2*k,0,0,94*k);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.35)');
+  Ci(g,0,0,94*k,vg);
+  // fixed roll scale, white index on top, yellow roll pointer turning with the horizon
+  g.lineCap='round';
+  for(const a of [10,20,30,45,60])for(const sg of [1,-1]){
+    const r=sg*a*D2R,len=(a===30||a===60?12:6)*k;
+    g.beginPath();g.moveTo(Math.sin(r)*92*k,-Math.cos(r)*92*k);g.lineTo(Math.sin(r)*(92*k-len),-Math.cos(r)*(92*k-len));
+    g.strokeStyle=C.white;g.lineWidth=2.2*k;g.stroke();
   }
-  Ln(g,[[ACX-54,ACY],[ACX-18,ACY],[ACX-9,ACY+9]],C.yel,4,'round');
-  Ln(g,[[ACX+54,ACY],[ACX+18,ACY],[ACX+9,ACY+9]],C.yel,4,'round');
-  Ci(g,ACX,ACY,3,C.yel);
+  g.lineCap='butt';
+  Poly(g,[[-7*k,-93*k],[7*k,-93*k],[0,-80*k]],C.white);
+  g.save();g.rotate(rr);Poly(g,[[0,-77*k],[-6*k,-67*k],[6*k,-67*k]],'#ffd400');g.restore();
+  g.restore();
+  // aircraft symbol
+  const wing=[[[-54*k,0],[-20*k,0],[-20*k,8*k]],[[20*k,8*k],[20*k,0],[54*k,0]]];
+  for(const w of wing)Ln(g,w,'#000',5.5*k);
+  for(const w of wing)Ln(g,w,'#ffd400',3*k);
+  Ci(g,0,0,2.6*k,'#ffd400','#000',1*k);
+  g.restore();
 }
-let ATTMODE='ctl';
+let ATTMODE='ctl',ATTBOX=true;
 function isVtol(D){const P=D.parm,fw=(P.fw_en!==undefined?P.fw_en:P.vtol_en)>0.5,hv=!(P.hover_en!==undefined&&P.hover_en<0.5);return fw&&hv&&D.has.tilt}
 /* --- tilt / transition */
 const TCX=40,TCY=208,TR=150;
@@ -729,6 +752,8 @@ const undoStack=[];
 {const gv=store.get('grid',null);if(gv!==null)$('grid').value=String(gv)}
 {const am=store.get('attMode','ctl');ATTMODE=am==='air'?'air':'ctl';$('attmode').value=ATTMODE}
 $('attmode').addEventListener('change',()=>{ATTMODE=$('attmode').value;store.set('attMode',ATTMODE);draw()});
+ATTBOX=store.get('attBox',true)!==false;$('attbox').checked=ATTBOX;
+$('attbox').addEventListener('change',()=>{ATTBOX=$('attbox').checked;store.set('attBox',ATTBOX);draw()});
 function attUi(){const v=!D||isVtol(D);$('attmode').disabled=!v;$('attnote').classList.toggle('warn',!!D&&!v&&ATTMODE==='air')}
 $('grid').addEventListener('change',()=>{store.set('grid',+$('grid').value);draw()});
 const vW=()=>pv.width/(pv.height/1080);
