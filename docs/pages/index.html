@@ -23,6 +23,9 @@
   .cap{text-align:center;color:var(--mut);font-size:14px;margin:0}
   footer{text-align:center;color:var(--mut);font-size:14px;margin-top:32px}
   footer a{color:var(--acc)}
+  .lang{display:flex;justify-content:center;gap:6px;margin:0 0 14px}
+  .lang button{font:inherit;font-size:14px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer}
+  .lang button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
   .warn{background:var(--card);border-left:4px solid #e0a000;border-radius:6px;padding:10px 14px;margin:24px 0 0;font-size:14px;color:var(--mut)}
 </style>
 </head>
@@ -32,30 +35,58 @@
     <source media="(prefers-color-scheme: dark)" srcset="img/wovFC_logo_dark.svg">
     <img class="logo" src="img/wovFC_logo.svg" alt="wovFC">
   </picture>
-  <p class="tag">Attitude control for multicopters, airplanes and VTOLs – try it in the browser, no hardware needed.<br>
-    <span lang="de">Fluglageregelung für Multikopter, Flugzeuge und VTOLs – direkt im Browser ausprobieren.</span></p>
+  <div class="lang" role="group" aria-label="Language / Sprache">
+    <button type="button" data-l="de">Deutsch</button><button type="button" data-l="en">English</button>
+  </div>
+  <p class="tag" data-de="Fluglageregelung für Multikopter, Flugzeuge und VTOLs – direkt im Browser ausprobieren, ganz ohne Hardware.">Attitude control for multicopters, airplanes and VTOLs – try it in the browser, no hardware needed.</p>
 
   <div class="grid">
-    <a class="card" href="configurator/?demo"><b>Configurator (demo)</b>
-      <span>All tabs with simulated live data: parameters, live view, OSD editor, mixers, VTOL transition.</span></a>
-    <a class="card" href="configurator/?demo&amp;log=../demo/wovFC_log00063.bin"><b>Log viewer with a real flight</b>
-      <span>Goblin130 bicopter tailsitter, 4 minutes, 14 transitions: 3D replay and charts.</span></a>
-    <a class="card" href="overlay-studio/?log=../demo/wovFC_log00063.bin"><b>Overlay Studio</b>
-      <span>Turn the same flight log into a green-screen video overlay (MP4). Chrome, Edge, Safari 16.4+.</span></a>
-    <a class="card" href="demo/wovFC_log00063.bin" download><b>Download the flight log</b>
-      <span>wovFC_log00063.bin, ArduPilot DataFlash format (12 MB). Without GPS, so no position data.</span></a>
+    <a class="card" href="configurator/?demo"><b data-de="Konfigurator (Demo)">Configurator (demo)</b>
+      <span data-de="Alle Tabs mit simulierten Live-Daten: Parameter, Live-Ansicht, OSD-Editor, Mixer, VTOL-Transition.">All tabs with simulated live data: parameters, live view, OSD editor, mixers, VTOL transition.</span></a>
+    <a class="card" href="configurator/?demo&amp;log=../demo/wovFC_log00063.bin"><b data-de="Log-Viewer mit einem echten Flug">Log viewer with a real flight</b>
+      <span data-de="Goblin130, Bicopter-Tailsitter, 4 Minuten, 14 Transitionen: 3D-Wiedergabe und Diagramme.">Goblin130 bicopter tailsitter, 4 minutes, 14 transitions: 3D replay and charts.</span></a>
+    <a class="card" id="ovLink" href="overlay-studio/?lang=en&amp;log=../demo/wovFC_log00063.bin"><b>Overlay Studio</b>
+      <span data-de="Aus demselben Fluglog ein Green-Screen-Video-Overlay (MP4) machen. Chrome, Edge, Safari ab 16.4.">Turn the same flight log into a green-screen video overlay (MP4). Chrome, Edge, Safari 16.4+.</span></a>
+    <a class="card" href="demo/wovFC_log00063.bin" download><b data-de="Fluglog herunterladen">Download the flight log</b>
+      <span data-de="wovFC_log00063.bin, ArduPilot-DataFlash-Format (12 MB). Ohne GPS, daher keine Positionsdaten.">wovFC_log00063.bin, ArduPilot DataFlash format (12 MB). Without GPS, so no position data.</span></a>
   </div>
 
-  <img class="shot" src="img/logview.jpg" alt="Log viewer with 3D replay and charts">
-  <p class="cap">Log viewer with 3D replay and charts</p>
+  <a href="https://youtu.be/wXkVFewqWEg"><img class="shot" src="img/video.jpg" alt="Flight video with overlay" data-de-alt="Flugvideo mit Overlay"></a>
+  <p class="cap" data-de="Flugvideo mit Overlay aus dem Overlay Studio – ▶ auf YouTube ansehen">Flight video with overlay from the Overlay Studio – ▶ watch on YouTube</p>
+  <img class="shot" src="img/logview.jpg" alt="Log viewer with 3D replay and charts" data-de-alt="Log-Viewer mit 3D-Wiedergabe und Diagrammen">
+  <p class="cap" data-de="Log-Viewer mit 3D-Wiedergabe und Diagrammen">Log viewer with 3D replay and charts</p>
 
-  <p class="warn">The configurator page is the same one that runs on the vehicle (built into the bridge ESP32).
-    In demo mode all changes stay in this browser tab. The language follows the setting on the page (German / English).</p>
+  <p class="warn" data-de="Die Konfigurator-Seite ist dieselbe, die im Modell läuft (eingebaut in die Bridge-ESP32). Im Demo-Modus bleiben alle Änderungen in diesem Browser-Tab. Die hier gewählte Sprache gilt auch für Konfigurator und Overlay Studio.">The configurator page is the same one that runs on the vehicle (built into the bridge ESP32).
+    In demo mode all changes stay in this browser tab. The language chosen here also applies to the configurator and the Overlay Studio.</p>
 
   <footer>
-    <a href="https://github.com/3dcadfreak/wovFC">Source code, wiring and documentation on GitHub</a><br>
+    <a id="ghLink" href="https://github.com/3dcadfreak/wovFC" data-de="Quellcode, Verkabelung und Dokumentation auf GitHub">Source code, wiring and documentation on GitHub</a><br>
     © 2026 Wolfgang “WOV” Vogel · GPL-3.0-or-later
   </footer>
 </main>
+<script>
+// Language: ?lang=de|en, else the choice stored by the configurator (same site, key "wovLang"), else English.
+// The choice is stored for the configurator ("wovLang") and the Overlay Studio ("wovOverlay.lang") as well.
+(function () {
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  const q = (location.search.match(/[?&]lang=(de|en)\b/i) || [])[1];
+  let L = q ? q.toLowerCase() : (store("wovLang") === "de" ? "de" : "en");
+  document.querySelectorAll("[data-de]").forEach(e => { e.dataset.en = e.textContent; });
+  document.querySelectorAll("[data-de-alt]").forEach(e => { e.dataset.enAlt = e.alt; });
+  function apply(l) {
+    L = l;
+    document.documentElement.lang = l;
+    document.title = l === "de" ? "wovFC – Online-Demo" : "wovFC – online demo";
+    document.querySelectorAll("[data-de]").forEach(e => { e.textContent = l === "de" ? e.dataset.de : e.dataset.en; });
+    document.querySelectorAll("[data-de-alt]").forEach(e => { e.alt = l === "de" ? e.dataset.deAlt : e.dataset.enAlt; });
+    document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+    document.getElementById("ovLink").href = "overlay-studio/?lang=" + l + "&log=../demo/wovFC_log00063.bin";
+    document.getElementById("ghLink").href = "https://github.com/3dcadfreak/wovFC" + (l === "de" ? "/blob/main/README.de.md" : "");
+    store("wovLang", l); store("wovOverlay.lang", JSON.stringify(l));   // the Overlay Studio stores JSON
+  }
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => apply(b.dataset.l)));
+  apply(L);
+})();
+</script>
 </body>
 </html>
