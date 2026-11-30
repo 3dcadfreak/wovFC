@@ -24,7 +24,7 @@ Tailsitter und andere VTOL-Layouts möglich, die ArduPilot oder iNav so nicht vo
 
 Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten direkt im Browser.
 
-- **[Online-Demo-Seite](https://3dcadfreak.github.io/wovFC/)** – Übersicht mit allen Links
+- **[Online-Demo-Seite](https://3dcadfreak.github.io/wovFC/?lang=de)** – Übersicht mit allen Links
 - **[Flugvideo auf YouTube](https://youtu.be/wXkVFewqWEg)** – Goblin130 mit dem Overlay aus dem Overlay Studio
 - **[Konfigurator im Demo-Modus](https://3dcadfreak.github.io/wovFC/configurator/?demo)** – alle Tabs, Live-Ansicht, OSD-Editor, Parameter
 - **[Log-Viewer mit einem echten Flug](https://3dcadfreak.github.io/wovFC/configurator/?demo&log=../demo/wovFC_log00063.bin)** (Goblin130,
