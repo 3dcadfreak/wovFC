@@ -48,14 +48,14 @@ jobs:
       - uses: arduino/setup-arduino-cli@v2
 
       - name: Install board package
+        # up to 3 attempts: the download servers of the board packages fail now and then
         run: |
-          if [ "${{ matrix.board }}" = "teensy" ]; then
-            arduino-cli core update-index --additional-urls "$TEENSY_URL"
-            arduino-cli core install teensy:avr --additional-urls "$TEENSY_URL"
-          else
-            arduino-cli core update-index --additional-urls "$ESP32_URL"
-            arduino-cli core install "$ESP32_CORE" --additional-urls "$ESP32_URL"
-          fi
+          if [ "${{ matrix.board }}" = "teensy" ]; then url="$TEENSY_URL"; core="teensy:avr"; else url="$ESP32_URL"; core="$ESP32_CORE"; fi
+          for i in 1 2 3; do
+            if arduino-cli core update-index --additional-urls "$url" && arduino-cli core install "$core" --additional-urls "$url"; then exit 0; fi
+            echo "Attempt $i failed, retrying in 30 s ..."; sleep 30
+          done
+          exit 1
 
       - name: Compile
         run: |
