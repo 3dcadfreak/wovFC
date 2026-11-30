@@ -285,12 +285,12 @@ function derive(L,fileName){
   // header info from startup messages
   const msgs=has('MSG')?Array.from(L.MSG.t,(t,i)=>[t,L.MSG.Message[i]]):[];
   const find=re=>{for(const [,s] of msgs){const m=s.match(re);if(m)return m}return null};
-  const ver=find(/^(wovFC\s*v[\d.]+.*)$/i),nm=find(/^Name:\s*(.+)$/),fr=find(/^Frame:\s*(.+)$/),dt=find(/^Datum:\s*(\d{4})-(\d\d)-(\d\d)\s+(\d\d):(\d\d)/);
+  const ver=find(/^(wovFC\s*v[\d.]+.*)$/i),nm=find(/^Name:\s*(.+)$/),fr=find(/^Frame:\s*(.+)$/),dt=find(/^(?:Datum|Date):\s*(\d{4})-(\d\d)-(\d\d)\s+(\d\d):(\d\d)/);
   const logm=(fileName||'').match(/log\d+/i);
   D.hdr1=[nm?nm[1].trim():'',fr?fr[1].trim().replace(/-/g,' '):''].filter(Boolean).join(' · ')||'wovFC Flight';
   D.hdr2=[dt?`${dt[3]}.${dt[2]}.${dt[1]} · ${dt[4]}:${dt[5]}`:'',ver?ver[1].trim():'',logm?logm[0]:(fileName||'').replace(/\.bin$/i,'')].filter(Boolean).join(' · ');
   D.info={Modell:nm?nm[1].trim():'–',Frame:fr?fr[1].trim():'–',Datum:dt?`${dt[3]}.${dt[2]}.${dt[1]} ${dt[4]}:${dt[5]}`:'–',Firmware:ver?ver[1].trim():'–'};
-  D.msgs=msgs.filter(([t,s])=>t>=0&&!/^(wovFC\s*v|Name:|Frame:|Datum:)/i.test(s));
+  D.msgs=msgs.filter(([t,s])=>t>=0&&!/^(wovFC\s*v|Name:|Frame:|Datum:|Date:)/i.test(s));
   D.modes=has('MODE')?Array.from(L.MODE.t,(t,i)=>[t,L.MODE.ModeNum[i]]):[];
   // params
   D.parm={};if(has('PARM'))L.PARM.Name.forEach((n,i)=>D.parm[n]=L.PARM.Value[i]);
