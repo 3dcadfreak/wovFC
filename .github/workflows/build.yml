@@ -1,0 +1,90 @@
+# Compiles all four firmware variants on every push and pull request (GitHub Actions, free for public repos).
+# A red X in the tab "Actions" shows the exact compiler error. When a release is published, the four files are
+# attached to it, ready for the firmware update over WiFi (no Arduino IDE needed).
+#
+#   FC  Teensy 4.0           wovFCxx_FC_Teensy40.hex   (variant A)
+#   FC  ESP32 #1             wovFCxx_FC_ESP32.bin      (variant B)
+#   Bridge for the Teensy    wovFCxx_Bridge_UART.bin   (variant A, WOVFC_LINK_SPI 0)
+#   Bridge for ESP32 #1      wovFCxx_Bridge_SPI.bin    (variant B, WOVFC_LINK_SPI 1)
+name: Build firmware
+
+on:
+  push:
+    paths: ["firmware/**", ".github/workflows/build.yml"]
+  pull_request:
+    paths: ["firmware/**", ".github/workflows/build.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write          # only used to attach the files to a published release
+
+env:
+  # Board settings as in the README. To pin the ESP32 core, write e.g. esp32:esp32@3.3.5
+  ESP32_CORE: esp32:esp32
+  ESP32_URL: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+  TEENSY_URL: https://www.pjrc.com/teensy/package_teensy_index.json
+  FQBN_ESP_FC: esp32:esp32:waveshare_esp32_s3_zero:CDCOnBoot=cdc,PartitionScheme=min_spiffs
+  FQBN_ESP_BRIDGE: esp32:esp32:waveshare_esp32_s3_zero:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=min_spiffs
+  FQBN_TEENSY: teensy:avr:teensy40:usb=serial,speed=600
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: FC_Teensy40, sketch: FC,     board: teensy, spi: "",  ext: hex }
+          - { name: FC_ESP32,    sketch: FC,     board: esp_fc, spi: "",  ext: bin }
+          - { name: Bridge_UART, sketch: Bridge, board: esp_br, spi: "0", ext: bin }
+          - { name: Bridge_SPI,  sketch: Bridge, board: esp_br, spi: "1", ext: bin }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install board package
+        run: |
+          if [ "${{ matrix.board }}" = "teensy" ]; then
+            arduino-cli core update-index --additional-urls "$TEENSY_URL"
+            arduino-cli core install teensy:avr --additional-urls "$TEENSY_URL"
+          else
+            arduino-cli core update-index --additional-urls "$ESP32_URL"
+            arduino-cli core install "$ESP32_CORE" --additional-urls "$ESP32_URL"
+          fi
+
+      - name: Compile
+        run: |
+          set -e
+          dir=$(ls -d firmware/wovFC*_${{ matrix.sketch }} | sort | tail -n 1)    # e.g. firmware/wovFC43_FC
+          base=$(basename "$dir" "_${{ matrix.sketch }}")                         # e.g. wovFC43
+          case "${{ matrix.board }}" in
+            teensy) fqbn="$FQBN_TEENSY" ;;
+            esp_fc) fqbn="$FQBN_ESP_FC" ;;
+            *)      fqbn="$FQBN_ESP_BRIDGE" ;;
+          esac
+          echo "Sketch $dir, board $fqbn"
+          arduino-cli board details -b "$(echo "$fqbn" | cut -d: -f1-3)" || true    # lists the board options (for a wrong option id)
+          flags=()
+          if [ -n "${{ matrix.spi }}" ]; then
+            flags+=(--build-property "compiler.cpp.extra_flags=-DWOVFC_LINK_SPI=${{ matrix.spi }}")
+          fi
+          arduino-cli compile --fqbn "$fqbn" --warnings default --output-dir out "${flags[@]}" "$dir"
+          mkdir -p dist
+          src=$(ls out/*.ino.${{ matrix.ext }} | grep -v -e merged -e bootloader -e partitions | head -n 1)
+          cp "$src" "dist/${base}_${{ matrix.name }}.${{ matrix.ext }}"
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber

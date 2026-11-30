@@ -1,0 +1,42 @@
+# Publishes the online demo on GitHub Pages (https): landing page, configurator, Overlay Studio and the demo log.
+# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["configurator/**", "tools/overlay-studio/**", "demo/**", "docs/pages/**", "docs/img/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/configurator _site/overlay-studio _site/demo _site/img
+          cp docs/pages/index.html _site/
+          cp configurator/index.html _site/configurator/
+          cp tools/overlay-studio/index.html _site/overlay-studio/
+          cp demo/*.bin _site/demo/
+          cp docs/img/*.svg docs/img/*.jpg _site/img/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
