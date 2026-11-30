@@ -863,6 +863,12 @@ async function loadFile(f){
   $('dl').style.display='none';buildBoxes();attUi();draw();
 }
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+// ?log=<url>: load this flight log right away (wovFC v0.43, e.g. the demo log on GitHub Pages)
+(()=>{let u=null;try{u=new URLSearchParams(location.search).get('log')}catch(e){}
+  if(!u)return;const n=decodeURIComponent(u.split(/[/?#]/).filter(Boolean).pop()||'log.bin');
+  status('Lade '+n+' …','Loading '+n+' …');
+  fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()}).then(b=>loadFile(new File([b],n)))
+    .catch(e=>status('Fehler: '+e.message,'Error: '+e.message,true));})();
 const dz=$('drop');
 dz.onclick=()=>$('file').click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
