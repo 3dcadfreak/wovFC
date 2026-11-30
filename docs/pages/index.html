@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wovFC – online demo</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width='64' height='64' xmlns='http://www.w3.org/2000/svg' viewBox='171.5 6.5 117.5 117.5'%3E%3Cdefs%3E%3Cmask id='stdl' maskUnits='userSpaceOnUse' x='-40' y='-60' width='380' height='140'%3E%3Crect x='-40' y='-60' width='380' height='140' fill='%23fff'/%3E%3Cpath d='M-40 25 H52 M98 25 H330' stroke='%23000' stroke-width='3.5'/%3E%3C/mask%3E%3C/defs%3E%3Cg transform='translate(30 48) skewX(-12)'%3E%3Cg mask='url(%23stdl)'%3E%3CclipPath id='fcUp' clipPathUnits='userSpaceOnUse'%3E%3Crect x='-40' y='-60' width='380' height='85'/%3E%3C/clipPath%3E%3CclipPath id='fcLo' clipPathUnits='userSpaceOnUse'%3E%3Crect x='-40' y='25' width='380' height='60'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23fcUp)'%3E%3Cg transform='translate(152 48) scale(1.1) translate(-152 -48)' fill='none' stroke='%232470E6' stroke-width='16' stroke-linejoin='miter' stroke-linecap='square' stroke-miterlimit='10' %3E%3Cpath d='M190.0 0.0 L167.0 0.0 L160.0 7.0 L160.0 40.0 M160.0 24.0 L182.0 24.0'/%3E%3Cpath d='M238.0 0.0 L215.0 0.0 L206.0 9.0 L206.0 31.0 L215.0 40.0 L238.0 40.0'/%3E%3C/g%3E%3C/g%3E%3Cg clip-path='url(%23fcLo)'%3E%3Cg transform='translate(152 48) scale(1.1) translate(-152 -48)' fill='none' stroke='%238b5a2b' stroke-width='16' stroke-linejoin='miter' stroke-linecap='square' stroke-miterlimit='10' %3E%3Cpath d='M190.0 0.0 L167.0 0.0 L160.0 7.0 L160.0 40.0 M160.0 24.0 L182.0 24.0'/%3E%3Cpath d='M238.0 0.0 L215.0 0.0 L206.0 9.0 L206.0 31.0 L215.0 40.0 L238.0 40.0'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--txt:#141a22;--mut:#5b6573;--acc:#2470e6;--line:#dde2e8}
+  @media (prefers-color-scheme:dark){:root{--bg:#11151b;--card:#1a2029;--txt:#e8ecf1;--mut:#9aa5b4;--acc:#5b9bff;--line:#2b3340}}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  main{max-width:960px;margin:0 auto;padding:32px 20px 48px}
+  .logo{display:block;margin:8px auto 4px;width:300px;max-width:80%}
+  .tag{text-align:center;color:var(--mut);margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+  a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;
+         color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+  a.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+  a.card b{display:block;font-size:18px;color:var(--acc);margin-bottom:4px}
+  a.card span{color:var(--mut);font-size:14px}
+  .shot{width:100%;border-radius:10px;border:1px solid var(--line);margin:28px 0 6px}
+  .cap{text-align:center;color:var(--mut);font-size:14px;margin:0}
+  footer{text-align:center;color:var(--mut);font-size:14px;margin-top:32px}
+  footer a{color:var(--acc)}
+  .warn{background:var(--card);border-left:4px solid #e0a000;border-radius:6px;padding:10px 14px;margin:24px 0 0;font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="img/wovFC_logo_dark.svg">
+    <img class="logo" src="img/wovFC_logo.svg" alt="wovFC">
+  </picture>
+  <p class="tag">Attitude control for multicopters, airplanes and VTOLs – try it in the browser, no hardware needed.<br>
+    <span lang="de">Fluglageregelung für Multikopter, Flugzeuge und VTOLs – direkt im Browser ausprobieren.</span></p>
+
+  <div class="grid">
+    <a class="card" href="configurator/?demo"><b>Configurator (demo)</b>
+      <span>All tabs with simulated live data: parameters, live view, OSD editor, mixers, VTOL transition.</span></a>
+    <a class="card" href="configurator/?demo&amp;log=../demo/wovFC_log00063.bin"><b>Log viewer with a real flight</b>
+      <span>Goblin130 bicopter tailsitter, 4 minutes, 14 transitions: 3D replay and charts.</span></a>
+    <a class="card" href="overlay-studio/?log=../demo/wovFC_log00063.bin"><b>Overlay Studio</b>
+      <span>Turn the same flight log into a green-screen video overlay (MP4). Chrome, Edge, Safari 16.4+.</span></a>
+    <a class="card" href="demo/wovFC_log00063.bin" download><b>Download the flight log</b>
+      <span>wovFC_log00063.bin, ArduPilot DataFlash format (12 MB). Without GPS, so no position data.</span></a>
+  </div>
+
+  <img class="shot" src="img/logview.jpg" alt="Log viewer with 3D replay and charts">
+  <p class="cap">Log viewer with 3D replay and charts</p>
+
+  <p class="warn">The configurator page is the same one that runs on the vehicle (built into the bridge ESP32).
+    In demo mode all changes stay in this browser tab. The language follows the setting on the page (German / English).</p>
+
+  <footer>
+    <a href="https://github.com/3dcadfreak/wovFC">Source code, wiring and documentation on GitHub</a><br>
+    © 2026 Wolfgang “WOV” Vogel · GPL-3.0-or-later
+  </footer>
+</main>
+</body>
+</html>
