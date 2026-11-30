@@ -4,7 +4,8 @@
 </picture></p>
 
 <p align="center"><b>Fluglageregelung für Multikopter, Flugzeuge und VTOLs, mit Web-Konfigurator, SD-Fluglog und Flugbericht.</b><br>
-<a href="README.md">English</a> · <a href="CHANGELOG.md">Changelog</a> · Lizenz: <a href="LICENSE">GPL-3.0-or-later</a></p>
+<a href="README.md">English</a> · <a href="CHANGELOG.md">Changelog</a> · Lizenz: <a href="LICENSE">GPL-3.0-or-later</a><br>
+<a href="https://github.com/3dcadfreak/wovFC/actions/workflows/build.yml"><img src="https://github.com/3dcadfreak/wovFC/actions/workflows/build.yml/badge.svg" alt="Build firmware"></a></p>
 
 ---
 
@@ -23,11 +24,13 @@ Tailsitter und andere VTOL-Layouts möglich, die ArduPilot oder iNav so nicht vo
 
 Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten direkt im Browser.
 
-- **[Konfigurator im Demo-Modus öffnen](http://www.wov.at/wovFC/?demo)** – alle Tabs, Live-Ansicht, OSD-Editor, Parameter
-- **[Echtes Fluglog herunterladen](http://www.wov.at/wovFC/wovFC_log00063.bin)** (Goblin130, Bicopter-Tailsitter, 4 min mit
-  14 Transitionen) – im Tab **Logs** → *Datei öffnen …* laden für 3D-Wiedergabe und Diagramme, oder im
-  [Overlay Studio](http://www.wov.at/wovFC/overlay-studio/?lang=de) für ein Video-Overlay
-- **[Overlay Studio öffnen](http://www.wov.at/wovFC/overlay-studio/?lang=de)** – Fluglog laden, Boxen anordnen und als Green-Screen-MP4 exportieren (Chrome, Edge, Safari ab 16.4)
+- **[Online-Demo-Seite](https://3dcadfreak.github.io/wovFC/)** – Übersicht mit allen Links
+- **[Konfigurator im Demo-Modus](https://3dcadfreak.github.io/wovFC/configurator/?demo)** – alle Tabs, Live-Ansicht, OSD-Editor, Parameter
+- **[Log-Viewer mit einem echten Flug](https://3dcadfreak.github.io/wovFC/configurator/?demo&log=../demo/wovFC_log00063.bin)** (Goblin130,
+  Bicopter-Tailsitter, 4 min mit 14 Transitionen) – 3D-Wiedergabe und Diagramme, das Log öffnet sich von selbst
+  ([Log herunterladen](demo/wovFC_log00063.bin))
+- **[Overlay Studio mit demselben Flug](https://3dcadfreak.github.io/wovFC/overlay-studio/?lang=de&log=../demo/wovFC_log00063.bin)** – Boxen
+  anordnen und als Green-Screen-MP4 exportieren (Chrome, Edge, Safari ab 16.4)
 
 ## Screenshots
 
@@ -65,7 +68,11 @@ Ganz ohne Hardware: Der Konfigurator läuft im Demo-Modus mit simulierten Daten 
 - **Flugbericht:** PDF, nach jedem Flug im Modell erstellt (Einstellungen, Statistik, Spektren, PID-Analyse)
 - **Web-Konfigurator:** eine HTML-Seite, Deutsch und Englisch; über WLAN (Handy, iPad) oder USB (Chrome / Edge mit
   Web Serial); integrierter Log-Viewer; Firmware-Update über WLAN für beide Controller
-- **Akkuspannung** über Spannungsteiler, Transitions- und Flugstatistik
+- **Akku:** Spannung über Spannungsteiler; optional analoger Stromsensor (z. B. ACS72981) mit verbrauchten mAh,
+  Restladung aus der Akkukapazität und Warnung bei niedriger Ladung (OSD, Telemetrie, LED, Fluglog, Bericht)
+- **Einrichtungshilfe:** IMU-Einbaulage automatisch aus zwei Lagen bestimmen; Level-Kalibrierung
+- **GPS-Track-Export:** KML für Google Earth (3D, nach Flugphase eingefärbt) und GPX, direkt aus dem Log-Viewer
+- Transitions- und Flugstatistik
 
 ## Hardware
 
@@ -81,17 +88,18 @@ Zwei Hardware-Varianten, **dieselben Sketches** (seit v0.41):
 | Verkabelung | [PDF](docs/wiring/wovFC_Verkabelung_Teensy_ESP32.pdf) ([Englisch](docs/wiring/wovFC_Wiring_Teensy_ESP32.pdf)) | [PDF](docs/wiring/wovFC_Verkabelung_v1.0_ESP32x2.pdf) ([Englisch](docs/wiring/wovFC_Wiring_v1.0_ESP32x2.pdf)) |
 
 Gemeinsam: IMU MPU6050 (GY-521, I2C), ELRS-Empfänger (CRSF oder SBUS), microSD-Modul Adafruit 4682, optional
-u-blox-GPS, optional Spannungsteiler für die Akkuspannung, 5-V-BEC. Die ESP32-Bridge wird über eine
+u-blox-GPS, optional Spannungsteiler für die Akkuspannung, optional analoger Stromsensor mit 3,3-V-Versorgung
+(z. B. Pololu ACS72981-100U3; Ausgang an Teensy-Pad 24 / ESP32 GPIO2), 5-V-BEC. Die ESP32-Bridge wird über eine
 Schottky-Diode (z. B. 1N5819) vom BEC versorgt.
 
-Die vollständige Pinbelegung steht im Kopf von [`wovFC42_FC.ino`](firmware/wovFC42_FC/wovFC42_FC.ino) und
-[`wovFC42_Bridge.ino`](firmware/wovFC42_Bridge/wovFC42_Bridge.ino).
+Die vollständige Pinbelegung steht im Kopf von [`wovFC43_FC.ino`](firmware/wovFC43_FC/wovFC43_FC.ino) und
+[`wovFC43_Bridge.ino`](firmware/wovFC43_Bridge/wovFC43_Bridge.ino).
 
 ## Aufbau des Repositorys
 
 ```
-firmware/wovFC42_FC/        Flugsteuerung (Teensy 4.0 oder ESP32 Nr. 1)
-firmware/wovFC42_Bridge/    Bridge (ESP32-S3-Zero): WLAN, Konfigurator, SD-Log, PDF-Bericht, OTA, OSD (Variante B)
+firmware/wovFC43_FC/        Flugsteuerung (Teensy 4.0 oder ESP32 Nr. 1)
+firmware/wovFC43_Bridge/    Bridge (ESP32-S3-Zero): WLAN, Konfigurator, SD-Log, PDF-Bericht, OTA, OSD (Variante B)
 configurator/index.html     Web-Konfigurator inkl. Log-Viewer (auch gzip-komprimiert im Bridge-Sketch eingebettet)
 tools/overlay-studio/       macht aus einem Fluglog ein Green-Screen-Overlay-Video (MP4) für den Videoschnitt
 docs/wiring/                Verkabelungspläne beider Varianten (PDF, Deutsch und Englisch)
@@ -101,7 +109,13 @@ docs/wiring/                Verkabelungspläne beider Varianten (PDF, Deutsch un
 
 Für beide Sketches sind keine zusätzlichen Bibliotheken nötig.
 
-### 1. Flugsteuerung: `firmware/wovFC42_FC`
+**Fertige Firmware:** An jedem [Release](https://github.com/3dcadfreak/wovFC/releases) hängen die vier fertig
+übersetzten Dateien (automatisch auf GitHub gebaut): `…_FC_Teensy40.hex`, `…_FC_ESP32.bin`, `…_Bridge_UART.bin`
+(Bridge für den Teensy) und `…_Bridge_SPI.bin` (Bridge für ESP32 Nr. 1). Sie lassen sich mit dem Firmware-Update
+über WLAN im Konfigurator laden – zuerst die Bridge, dann die Flugsteuerung. Für die Erstinstallation oder andere
+Board-Einstellungen die Sketches wie unten beschrieben selbst übersetzen.
+
+### 1. Flugsteuerung: `firmware/wovFC43_FC`
 
 Das gewählte Board bestimmt die Hardware-Variante automatisch.
 
@@ -110,7 +124,7 @@ Das gewählte Board bestimmt die Hardware-Variante automatisch.
   USB CDC On Boot `Enabled`. Für Firmware-Updates über WLAN ein Partitionsschema mit OTA wählen
   (z. B. dasselbe wie bei der Bridge).
 
-### 2. Bridge: `firmware/wovFC42_Bridge`
+### 2. Bridge: `firmware/wovFC43_Bridge`
 
 1. Oben im Sketch die Variante einstellen: `#define WOVFC_LINK_SPI 1` für Variante B (2 × ESP32),
    `0` für Variante A (Teensy).
@@ -138,19 +152,22 @@ Konfigurator gesperrt.
 ### Befehle über die serielle Schnittstelle
 
 Über USB oder die Bridge, je eine Zeile: `help`, `dump`, `get`, `set`, `save`, `defaults`, `calib`, `level`,
-`status`, `mtest`, `stest`, `esccal`, `gps`, `gpstest`, `stats`, `ver` und weitere. Die vollständige Liste steht im
+`imuacc`, `curcal`, `status`, `mtest`, `stest`, `esccal`, `gps`, `gpstest`, `stats`, `ver` und weitere. Die vollständige Liste steht im
 Kopf des Flugsteuerungs-Sketches.
 
 ## Overlay Studio
 
 [`tools/overlay-studio/index.html`](tools/overlay-studio/index.html) läuft komplett im Browser (Chrome, Edge,
-Safari ab 16.4), auch [online](http://www.wov.at/wovFC/overlay-studio/?lang=de). wovFC-Log (`.bin`) hineinziehen, Boxen wählen (künstlicher Horizont, Tilt/Transition,
+Safari ab 16.4), auch [online](https://3dcadfreak.github.io/wovFC/overlay-studio/?lang=de). wovFC-Log (`.bin`) hineinziehen, Boxen wählen (künstlicher Horizont, Tilt/Transition,
 Geschwindigkeit, Höhe, Power, Sticks, GPS-Track …), anordnen und als H.264-MP4 auf grünem Hintergrund
 exportieren, um es über das Flugvideo zu legen. Die Oberfläche gibt es auf Deutsch und Englisch.
 
 ## Entwicklung
 
-- Die Versionsnummer gilt gemeinsam für beide Sketches und den Konfigurator (`wovFC42_FC` ↔ `wovFC42_Bridge`).
+- Die Versionsnummer gilt gemeinsam für beide Sketches und den Konfigurator (`wovFC43_FC` ↔ `wovFC43_Bridge`).
+- Jeder Push wird auf GitHub für alle vier Varianten übersetzt ([Actions](https://github.com/3dcadfreak/wovFC/actions));
+  ein veröffentlichter Release bekommt die fertigen Dateien angehängt. Die Online-Demo wird aus `configurator/`,
+  `tools/overlay-studio/` und `demo/` auf GitHub Pages veröffentlicht ([Workflow](.github/workflows/pages.yml)).
 - Die Konfigurator-Seite liegt doppelt vor: als `configurator/index.html` und gzip-komprimiert im Array `PAGE_GZ`
   des Bridge-Sketches. Jede Änderung an der Seite muss in beiden landen.
 - Code-Kommentare und alle Texte der Firmware sind englisch (seit v0.42). Konfigurator und Flugbericht sind
