@@ -81,8 +81,8 @@ Zwei Hardware-Varianten, **dieselben Sketches** (seit v0.41):
 
 | | Variante A: Teensy + ESP32 | Variante B: 2 × ESP32 |
 |---|---|---|
-| Flugsteuerung | Teensy 4.0 | ESP32 Nr. 1: Waveshare ESP32-S3-Zero |
-| Bridge (WLAN, SD, Bericht) | Waveshare ESP32-S3-Zero | ESP32 Nr. 2: Waveshare ESP32-S3-Zero |
+| Flugsteuerung | Teensy 4.0 | ESP32 Nr. 1: ESP32 S3 Zero |
+| Bridge (WLAN, SD, Bericht) | ESP32 S3 Zero | ESP32 Nr. 2: ESP32 S3 Zero |
 | Verbindung | 2 UARTs | SPI, 8 MHz |
 | FPV-OSD zeichnet | Teensy (Serial7) | ESP32 Nr. 2 |
 | Trägerplatine | wovFC-Trägerplatine v2.4 | wovFC-Trägerplatine v1.0 |
@@ -100,7 +100,7 @@ Die vollständige Pinbelegung steht im Kopf von [`wovFC43_FC.ino`](firmware/wovF
 
 ```
 firmware/wovFC43_FC/        Flugsteuerung (Teensy 4.0 oder ESP32 Nr. 1)
-firmware/wovFC43_Bridge/    Bridge (ESP32-S3-Zero): WLAN, Konfigurator, SD-Log, PDF-Bericht, OTA, OSD (Variante B)
+firmware/wovFC43_Bridge/    Bridge (ESP32 S3 Zero): WLAN, Konfigurator, SD-Log, PDF-Bericht, OTA, OSD (Variante B)
 configurator/index.html     Web-Konfigurator inkl. Log-Viewer (auch gzip-komprimiert im Bridge-Sketch eingebettet)
 tools/overlay-studio/       macht aus einem Fluglog ein Green-Screen-Overlay-Video (MP4) für den Videoschnitt
 docs/wiring/                Verkabelungspläne beider Varianten (PDF, Deutsch und Englisch)
@@ -121,7 +121,7 @@ Board-Einstellungen die Sketches wie unten beschrieben selbst übersetzen.
 Das gewählte Board bestimmt die Hardware-Variante automatisch.
 
 - **Teensy 4.0:** Teensyduino installieren. Board `Teensy 4.0`, CPU Speed `600 MHz`, USB Type `Serial`.
-- **ESP32 Nr. 1:** Boardverwalter `esp32 by Espressif Systems` Version 3.x. Board `Waveshare ESP32-S3-Zero`,
+- **ESP32 Nr. 1:** Boardverwalter `esp32 by Espressif Systems` Version 3.x. Board `ESP32 S3 Zero` (in der Boardliste nach „S3 Zero“ suchen),
   USB CDC On Boot `Enabled`. Für Firmware-Updates über WLAN ein Partitionsschema mit OTA wählen
   (z. B. dasselbe wie bei der Bridge).
 
@@ -129,7 +129,7 @@ Das gewählte Board bestimmt die Hardware-Variante automatisch.
 
 1. Oben im Sketch die Variante einstellen: `#define WOVFC_LINK_SPI 1` für Variante B (2 × ESP32),
    `0` für Variante A (Teensy).
-2. Boardverwalter `esp32 by Espressif Systems` 3.x, Board `Waveshare ESP32-S3-Zero`, USB CDC On Boot `Enabled`,
+2. Boardverwalter `esp32 by Espressif Systems` 3.x, Board `ESP32 S3 Zero` (in der Boardliste nach „S3 Zero“ suchen), USB CDC On Boot `Enabled`,
    PSRAM `Enabled`, Partition Scheme `Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)`.
 3. Nach einer Änderung des Partitionsschemas das erste Mal per USB hochladen. Danach lassen sich beide
    Controller über WLAN aus dem Konfigurator aktualisieren.
