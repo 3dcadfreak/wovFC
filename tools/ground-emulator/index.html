@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wovGS – Bodenstation Emulator</title>
+<!--
+  wovGS emulator: the ground station wovFC46_Ground (Elecrow CrowPanel 2.1" rotary display) in the browser, with a
+  demo mode (simulated bridge and flight controller). Same screens, menus and behaviour as the firmware
+  firmware/wovFC46_Ground (v0.1); the drawing follows the sketch (480 x 480 px, same geometry and colours).
+  Copyright (C) 2026 Wolfgang "WOV" Vogel. GPL-3.0-or-later. https://github.com/3dcadfreak/wovFC
+-->
+<style>
+:root{--bg:#070b14;--card:#111a2e;--line:#22304d;--txt:#e8eefc;--mut:#8f9bb6;--acc:#2470e6;--warn:#ffd400;--bad:#e5484d;--ok:#3ecf8e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1200px 700px at 30% 20%,#132040 0,var(--bg) 60%);color:var(--txt);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:700}header h1 small{color:var(--mut);font-weight:500;margin-left:8px;font-size:13px}
+header .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:transparent;color:var(--mut);border:0;padding:6px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+main{display:flex;flex-wrap:wrap;gap:28px;padding:26px 22px;justify-content:center;align-items:flex-start}
+.dev{display:flex;flex-direction:column;align-items:center;gap:14px;user-select:none;-webkit-user-select:none}
+.ring{position:relative;width:560px;height:560px;border-radius:50%;cursor:grab;touch-action:none;
+  background:conic-gradient(from 0deg,#2b2f38,#5b616e,#2b2f38,#4a505c,#2b2f38,#5b616e,#2b2f38,#4a505c,#2b2f38);
+  box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 0 0 2px #0006,inset 0 0 18px #0008}
+.ring.drag{cursor:grabbing}
+.ring::after{content:"";position:absolute;inset:14px;border-radius:50%;
+  background:repeating-conic-gradient(from var(--rot,0deg),#0000 0 4deg,#0003 4deg 5deg);pointer-events:none}
+.bez{position:absolute;inset:30px;border-radius:50%;background:#000;box-shadow:inset 0 0 0 3px #111,0 0 0 2px #0009}
+canvas#scr{position:absolute;left:40px;top:40px;width:480px;height:480px;border-radius:50%;cursor:pointer;touch-action:none;z-index:2}
+.knobRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.on{background:#2a3c63;border-color:var(--acc)}.btn:disabled{opacity:.45;cursor:default}
+.hint{color:var(--mut);font-size:13px;text-align:center;max-width:560px}
+kbd{background:#1b2540;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+aside{width:min(440px,100%);display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row label{min-width:64px;color:var(--mut)}
+input[type=range]{flex:1;accent-color:var(--acc)}
+.st{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
+.st span:nth-child(odd){color:var(--mut)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+#log{height:210px;overflow:auto;background:#0a1020;border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap;color:#b9c4dc}
+#log .tx{color:#7fb2ff}#log .er{color:var(--bad)}#log .sys{color:var(--warn)}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 22px}
+footer a{color:var(--mut)}
+@media (max-width:620px){.ring{width:92vw;height:92vw}canvas#scr{left:7.14%;top:7.14%;width:85.7%;height:85.7%}.bez{inset:5.36%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>wovGS <small data-t="Bodenstation · Emulator mit Demo-Modus|Ground station · emulator with demo mode"></small></h1>
+  <span class="sp"></span>
+  <div class="seg" id="langSeg"><button data-l="de">Deutsch</button><button data-l="en">English</button></div>
+</header>
+<main>
+  <div class="dev">
+    <div class="ring" id="ring">
+      <div class="bez"></div>
+      <canvas id="scr" width="480" height="480"></canvas>
+    </div>
+    <div class="knobRow">
+      <button class="btn" id="bL" title="◀">⟲</button>
+      <button class="btn pri" id="bPress" data-t="Knopf drücken|Press knob"></button>
+      <button class="btn" id="bR" title="▶">⟳</button>
+    </div>
+    <div class="hint" data-t="Ring drehen (ziehen oder Mausrad) = auswählen / Wert ändern · Knopf kurz = öffnen / übernehmen · Knopf halten = zurück · Display antippen = Touch · Tasten: ← → Enter Esc|Turn the ring (drag or mouse wheel) = select / change a value · press the knob = open / apply · hold it = back · tap the display = touch · keys: ← → Enter Esc"></div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2 data-t="Demo|Demo"></h2>
+      <div class="row">
+        <button class="btn pri" id="bFlight" data-t="Demo-Flug starten|Start demo flight"></button>
+        <button class="btn" id="bArm" data-t="Armieren|Arm"></button>
+        <button class="btn" id="bLink" data-t="Verbindung stören|Disturb link"></button>
+      </div>
+      <div class="row"><label>Roll</label><input type="range" id="sRoll" min="-180" max="180" value="0" step="1"><span id="vRoll">0°</span></div>
+      <div class="row"><label>Pitch</label><input type="range" id="sPitch" min="-90" max="90" value="0" step="1"><span id="vPitch">0°</span></div>
+      <div class="row">
+        <label data-t="WLAN-Optionen|WiFi option"></label>
+        <button class="btn" id="bArmoff"></button>
+      </div>
+      <div class="row">
+        <button class="btn" id="bUnpair" data-t="Kopplung löschen|Forget pairing"></button>
+        <button class="btn" id="bReboot" data-t="Neustart|Restart"></button>
+      </div>
+      <div class="row" id="otaRow" hidden>
+        <button class="btn pri" id="bOtaOk" data-t="Firmware senden (Simulation)|Send firmware (simulation)"></button>
+        <button class="btn" id="bOtaBad" data-t="Falsche Datei senden|Send a wrong file"></button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="Zustand|State"></h2>
+      <div class="st" id="state"></div>
+    </div>
+    <div class="card">
+      <h2 data-t="Funkverkehr Bodenstation ↔ FC|Radio traffic ground station ↔ FC"></h2>
+      <div id="log"></div>
+    </div>
+  </aside>
+</main>
+<footer>wovFC v0.46.0 · wovFC46_Ground v0.46.0 · © 2026 Wolfgang “WOV” Vogel · GPL-3.0-or-later ·
+  <a href="https://github.com/3dcadfreak/wovFC">GitHub</a></footer>
+<script>
+"use strict";
+// =====================================================================
+// PAGE LANGUAGE (?lang=de|en, else the choice of the configurator "wovLang")
+// =====================================================================
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+let pageLang = ((location.search.match(/[?&]lang=(de|en)\b/i) || [])[1] || store("wovLang") || "de").toLowerCase() === "en" ? "en" : "de";
+function pageTexts() {
+  document.documentElement.lang = pageLang;
+  document.querySelectorAll("[data-t]").forEach(e => { const p = e.dataset.t.split("|"); e.textContent = pageLang === "en" ? p[1] : p[0]; });
+  document.querySelectorAll("#langSeg button").forEach(b => b.classList.toggle("on", b.dataset.l === pageLang));
+  document.title = pageLang === "en" ? "wovGS – ground station emulator" : "wovGS – Bodenstation Emulator";
+  updButtons();
+}
+const PT = (de, en) => pageLang === "en" ? en : de;
+
+// =====================================================================
+// SIMULATED FLIGHT CONTROLLER AND BRIDGE (demo mode)
+// =====================================================================
+const PARAMS = [["rx_proto", 1.0, 0.0, 1.0], ["roll_p", 0.0015, 0.0, 0.02], ["roll_i", 0.002, 0.0, 0.02], ["roll_d", 2e-05, 0.0, 0.0005], ["pitch_p", 0.0015, 0.0, 0.02], ["pitch_i", 0.002, 0.0, 0.02], ["pitch_d", 2e-05, 0.0, 0.0005], ["yaw_p", 0.003, 0.0, 0.02], ["yaw_i", 0.0005, 0.0, 0.02], ["yaw_d", 0.0, 0.0, 0.0005], ["angle_p", 5.0, 0.0, 15.0], ["angle_max", 35.0, 5.0, 60.0], ["maxdeg_rp_angle", 250.0, 50.0, 600.0], ["maxdeg_rp_rate", 300.0, 50.0, 800.0], ["maxdeg_yaw_rate", 200.0, 50.0, 600.0], ["rc_expo", 0.3, 0.0, 1.0], ["rc_deadband", 0.02, 0.0, 0.1], ["imu_pitch", 0.0, -180.0, 180.0], ["imu_roll", 0.0, -180.0, 180.0], ["imu_yaw", 0.0, -180.0, 180.0], ["flt_gyro", 150.0, 20.0, 400.0], ["flt_acc", 25.0, 2.0, 200.0], ["flt_dterm", 60.0, 10.0, 300.0], ["mahony_kp", 0.5, 0.0, 5.0], ["lim_i", 0.15, 0.0, 0.5], ["lim_out_rp", 0.4, 0.05, 0.6], ["lim_out_yaw", 0.25, 0.05, 0.5], ["mot_idle", 0.05, 0.0, 0.2], ["mot_yawsign", 1.0, -1.0, 1.0], ["rev_roll", 0.0, 0.0, 1.0], ["rev_pitch", 0.0, 0.0, 1.0], ["rev_yaw", 0.0, 0.0, 1.0], ["arm_maxtilt", 25.0, 5.0, 90.0], ["trim_roll", 0.0, -30.0, 30.0], ["trim_pitch", 0.0, -30.0, 30.0], ["wifi_armoff", 1.0, 0.0, 1.0], ["sv_hz", 50.0, 40.0, 400.0], ["sv1_center", 1500.0, 1000.0, 2000.0], ["sv1_throw", 500.0, 0.0, 800.0], ["sv1_rev", 0.0, 0.0, 1.0], ["sv2_center", 1500.0, 1000.0, 2000.0], ["sv2_throw", 500.0, 0.0, 800.0], ["sv2_rev", 0.0, 0.0, 1.0], ["sv3_center", 1500.0, 1000.0, 2000.0], ["sv3_throw", 500.0, 0.0, 800.0], ["sv3_rev", 0.0, 0.0, 1.0], ["sv4_center", 1500.0, 1000.0, 2000.0], ["sv4_throw", 500.0, 0.0, 800.0], ["sv4_rev", 0.0, 0.0, 1.0], ["esc_proto", 1.0, 0.0, 3.0], ["flt_gyro_type", 0.0, 0.0, 3.0], ["flt_gyro2", 0.0, 0.0, 450.0], ["flt_dterm_type", 0.0, 0.0, 3.0], ["flt_dterm2", 0.0, 0.0, 300.0], ["flt_yaw", 0.0, 0.0, 300.0], ["ntc_g1hz", 0.0, 0.0, 450.0], ["ntc_g1cut", 0.0, 0.0, 440.0], ["ntc_g2hz", 0.0, 0.0, 450.0], ["ntc_g2cut", 0.0, 0.0, 440.0], ["ntc_dhz", 0.0, 0.0, 450.0], ["ntc_dcut", 0.0, 0.0, 440.0], ["dyn_count", 0.0, 0.0, 3.0], ["dyn_min", 90.0, 50.0, 300.0], ["dyn_max", 400.0, 100.0, 450.0], ["dyn_q", 3.5, 1.0, 10.0], ["frame_type", 0.0, 0.0, 10.0], ["bi_elvgain", 2.0, 0.1, 5.0], ["roll_ff", 0.0, 0.0, 0.005], ["pitch_ff", 0.0, 0.0, 0.005], ["yaw_ff", 0.0, 0.0, 0.005], ["log_mode", 1.0, 0.0, 2.0], ["log_rate", 100.0, 10.0, 200.0], ["fw_en", 1.0, 0.0, 1.0], ["transition_angle", 90.0, 0.0, 90.0], ["transition_time", 3.0, 0.5, 10.0], ["fw_frame_type", 0.0, 0.0, 4.0], ["tilting_motors", 0.0, 0.0, 1.0], ["transition_ch", 7.0, 6.0, 16.0], ["transition_mid", 0.5, 0.0, 1.0], ["fw_lim_out", 0.5, 0.05, 1.0], ["fw_roll_p", 0.001, 0.0, 0.02], ["fw_roll_i", 0.001, 0.0, 0.02], ["fw_roll_d", 0.0, 0.0, 0.0005], ["fw_roll_ff", 0.002, 0.0, 0.005], ["fw_pitch_p", 0.001, 0.0, 0.02], ["fw_pitch_i", 0.001, 0.0, 0.02], ["fw_pitch_d", 0.0, 0.0, 0.0005], ["fw_pitch_ff", 0.002, 0.0, 0.005], ["fw_yaw_p", 0.0015, 0.0, 0.02], ["fw_yaw_i", 0.0005, 0.0, 0.02], ["fw_yaw_d", 0.0, 0.0, 0.0005], ["fw_yaw_ff", 0.0, 0.0, 0.005], ["fw_rev_roll", 0.0, 0.0, 1.0], ["fw_rev_pitch", 0.0, 0.0, 1.0], ["fw_rev_yaw", 0.0, 0.0, 1.0], ["fw_yaw_mot", 0.2, 0.0, 0.5], ["log_report", 1.0, 0.0, 1.0], ["bat_div", 11.0, 1.0, 40.0], ["bat_cells", 0.0, 0.0, 8.0], ["bat_warn", 3.3, 0.0, 4.2], ["rx_telem", 1.0, 0.0, 1.0], ["air_mode", 1.0, 0.0, 1.0], ["gps_en", 0.0, 0.0, 1.0], ["time_zone", 1.0, -12.0, 14.0], ["time_dst", 1.0, 0.0, 1.0], ["hover_en", 0.0, 0.0, 1.0], ["mode_ch", 6.0, 6.0, 16.0], ["fw_maxdeg_roll_rate", 250.0, 30.0, 800.0], ["fw_maxdeg_pitch_rate", 100.0, 30.0, 800.0], ["fw_maxdeg_yaw_rate", 150.0, 30.0, 600.0], ["trim_hv_roll", 0.0, -15.0, 15.0], ["trim_hv_pitch", 0.0, -15.0, 15.0], ["trim_fw_roll", 0.0, -30.0, 30.0], ["trim_fw_pitch", 0.0, -30.0, 30.0], ["fw_force_rate", 1.0, 0.0, 1.0], ["lang", 0.0, 0.0, 1.0], ["osd_en", 0.0, 0.0, 1.0], ["osd_ch", 8.0, 0.0, 16.0], ["osd_res", 1.0, 0.0, 1.0], ["osd_sats_pos", 0.0, 0.0, 8191.0], ["osd_latlon_pos", 0.0, 0.0, 8191.0], ["osd_hdg_pos", 0.0, 0.0, 8191.0], ["osd_time_pos", 0.0, 0.0, 8191.0], ["osd_mw_pos", 0.0, 0.0, 8191.0], ["osd_lq_pos", 0.0, 0.0, 8191.0], ["osd_vbat_pos", 0.0, 0.0, 8191.0], ["osd_cell_pos", 0.0, 0.0, 8191.0], ["osd_batt_pos", 0.0, 0.0, 8191.0], ["osd_speed_pos", 0.0, 0.0, 8191.0], ["osd_alt_pos", 0.0, 0.0, 8191.0], ["osd_warn_pos", 0.0, 0.0, 8191.0], ["osd_roll_pos", 0.0, 0.0, 8191.0], ["osd_pitch_pos", 0.0, 0.0, 8191.0], ["osd_mode_pos", 0.0, 0.0, 8191.0], ["osd_trans_pos", 0.0, 0.0, 8191.0], ["osd_home_pos", 0.0, 0.0, 8191.0], ["osd_font", 2.0, 0.0, 2.0], ["osd_ah_mode", 0.0, 0.0, 2.0], ["osd_ah_pos", 0.0, 0.0, 8191.0], ["cur_en", 0.0, 0.0, 2.0], ["bat_capacity", 0.0, 0.0, 50000.0], ["bat_warn_pct", 20.0, 0.0, 60.0], ["osd_curr_pos", 0.0, 0.0, 8191.0], ["osd_mah_pos", 0.0, 0.0, 8191.0], ["osd_logo_pos", 0.0, 0.0, 8191.0], ["cur_gain", 100.0, 80.0, 120.0], ["gps_baud", 0.0, 0.0, 6.0], ["gps_rate", 0.0, 0.0, 1.0]];
+const fc = {
+  vals: {}, armed: false, linkBad: false, flight: null, roll: 0, pitch: 0, flightS: 488.1, armCount: 3, lastFlight: 301.4,
+  manualRoll: 0, manualPitch: 0,
+};
+for (const [n, d] of PARAMS) fc.vals[n] = d;
+Object.assign(fc.vals, { fw_en: 1, hover_en: 1, cur_en: 2, gps_en: 1, wifi_armoff: 1, lang: pageLang === "en" ? 1 : 0 });
+const pInfo = {};
+for (const [n, d, mn, mx] of PARAMS) pInfo[n] = { d, mn, mx };
+const BRIDGE_MAC = [0x34, 0x85, 0x18, 0x7A, 0x2C, 0x91], OWN_MAC = [0x48, 0x27, 0xE2, 0x5D, 0x10, 0xA4];
+const fmtNum = (v) => { const s = (+v).toPrecision(6); return String(parseFloat(s)); };
+const logEl = document.getElementById("log");
+function log(cls, t) {
+  const d = document.createElement("div");
+  d.className = cls;
+  d.textContent = t;
+  logEl.appendChild(d);
+  while (logEl.childNodes.length > 160) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+// the bridge forwards FC lines to the station only during a configuration session (GSF_CFG) and only some kinds
+function fcOut(line) {
+  if (fc.linkBad || !gs.paired) return;
+  if (!/^(P|N|OK|ERR|I|FS,|FD,|FX,|FG,|GR,|GO,|GV,|GT,)/.test(line)) return;
+  if (gs.screen === SC.AHI || gs.otaMode) return;
+  if (!/^G[ROVT],/.test(line)) log("", "FC → " + (line.length > 90 ? line.slice(0, 90) + "…" : line));
+  fcLine(line);
+}
+function fcLater(ms, lines) { setTimeout(() => lines.forEach(fcOut), ms); }
+function statsLines() {
+  const cur = fc.vals.cur_en > 0.5 ? 1 : 0;
+  return [
+    `FS,${fc.armCount},${(fc.flightS + 24).toFixed(1)},${fc.flightS.toFixed(1)},0.82,0.7,0.71,0.69,0.73,0.12,0,640,580,210,38.2,41.5,612,1000,0,0.1,0.2,0,14.62,16.71,4,3.61,0`,
+    `FD,1203,${fc.lastFlight.toFixed(1)},0,0,60,1`,
+    `FX,3.4,120.2,0,16.6,15.2,32.1,14.9,4,1,78,-92,0,0,0,0,0,0,0,${cur},1450,58.2,18.4,1520,2200,31`,
+    "FG,1,3,14,1,9,15,1,23.4,412,2300,87.5,40,0,0,0,0",
+    "OK,stats",
+  ];
+}
+// command line from the ground station (over ESP-NOW and the bridge)
+function fcCommand(c) {
+  if (c !== "gsrc" && c !== "gsgps") log("tx", "GS → " + c);
+  if (fc.linkBad) return;                                   // packet lost
+  const ex = c.split(/\s+/), cmd = ex[0];
+  if (fc.armed && cmd !== "gsrc" && cmd !== "gsgps") { fcLater(60, ["ERR,armed - configurator locked in flight"]); return; }
+  if (cmd === "pdump") {
+    const L = PARAMS.map(([n]) => { const i = pInfo[n]; return `P,${n},${fmtNum(fc.vals[n])},${fmtNum(i.mn)},${fmtNum(i.mx)},${fmtNum(i.d)}`; });
+    let k = 0;
+    const step = () => { for (let j = 0; j < 12 && k < L.length; j++) fcOut(L[k++]); if (k < L.length) setTimeout(step, 40); else fcLater(30, ["N,name_drone,Rivus3", "OK,dump," + L.length]); };
+    setTimeout(step, 80);
+  } else if (cmd === "gsrc") { fc.rcUntil = now() + 3000; return; }
+  else if (cmd === "gsgps") { fc.gpsUntil = now() + 3000; return; }    // screen "GPS": once per second for 3 s    // screen "Kanäle": stream for 3 s (no reply)
+  else if (cmd === "ver") fcLater(80, [`I,wovFC v0.46.0, ${PARAMS.length} parameters, ESP32-S3 (demo)`]);
+  else if (cmd === "set") {
+    const n = ex[1], v = parseFloat(ex[2]), i = pInfo[n];
+    if (!i) fcLater(80, ["ERR,unknown parameter"]);
+    else if (!(v >= i.mn && v <= i.mx)) fcLater(80, ["ERR,value invalid or outside " + fmtNum(i.mn) + " .. " + fmtNum(i.mx)]);
+    else { fc.vals[n] = v; if (n === "lang") pageLang = v ? "en" : "de"; fcLater(90, [`OK,set,${n},${fmtNum(v)}`]); }
+  } else if (cmd === "save") fcLater(400, ["OK,save"]);
+  else if (cmd === "statsraw") fcLater(700, statsLines());
+  else if (cmd === "calib") fcLater(2600, ["I,Calibration: hold the vehicle still ...", "OK,calib"]);
+  else if (cmd === "level") {
+    const r = (fc.manualRoll * 0.5 + (Math.random() - .5)).toFixed(3), p = (fc.manualPitch * 0.5 + (Math.random() - .5)).toFixed(3);
+    fc.vals.trim_roll = +r; fc.vals.trim_pitch = +p;
+    fcLater(1600, [`I,Level calibration ...`, `OK,level,${r},${p}`]);
+  } else if (cmd === "curcal") fcLater(800, [fc.vals.cur_en > 1.5 ? "ERR,I2C current sensor: no zero point needed" : "OK,curcal,1652"]);
+  else fcLater(60, ["ERR,unknown command"]);
+}
+// attitude of the simulated aircraft
+function simAttitude(t) {
+  const f = fc.flight;
+  if (fc.volts === undefined) fc.volts = 16.6;              // demo battery 4S
+  if (f) {
+    const s = (t - f.t0) / 1000;
+    if (s < 3) { fc.armed = false; fc.roll = 0.8 * Math.sin(s * 3); fc.pitch = -1.5; fc.volts = 16.6; }
+    else if (s < 34) {
+      if (!fc.armed) { fc.armed = true; fc.armCount++; log("sys", PT("— armiert (Demo-Flug)", "— armed (demo flight)")); }
+      const u = s - 3;
+      fc.roll = 22 * Math.sin(u * 0.7) + 7 * Math.sin(u * 1.9);
+      fc.pitch = 11 * Math.sin(u * 0.45) + 4 * Math.sin(u * 1.3) - 3;
+      if (u > 13 && u < 16) { const a = ((u - 13) / 3 * 360) % 360; fc.roll = a > 180 ? a - 360 : a; }   // full roll
+      if (u > 22 && u < 25) fc.pitch = -40 * Math.sin((u - 22) / 3 * Math.PI);
+      fc.volts = 15.4 - 0.075 * u + 0.12 * Math.sin(u * 2.3);   // sag, the pack gets empty (warning at the end)
+    } else {
+      fc.armed = false; fc.flight = null; fc.flightS += 31; fc.lastFlight = 31; fc.roll = 0; fc.pitch = -1.5;
+      log("sys", PT("— gelandet, disarmiert", "— landed, disarmed"));
+      updButtons();
+    }
+  } else {
+    if (fc.volts < 16.6) fc.volts = Math.min(16.6, fc.volts + 0.004);   // recovers on the ground
+    fc.roll = fc.manualRoll + 0.4 * Math.sin(t / 700);
+    fc.pitch = fc.manualPitch + 0.3 * Math.sin(t / 900);
+  }
+}
+// bridge: attitude packets to the ground station (20 per second) if the radio is on
+// demo receiver and outputs for the screen "Kanäle": sticks move slowly, arm switch = armed state
+function rcDemoLines() {
+  const t = now() / 1000, us = (v) => Math.round(1500 + 500 * Math.max(-1, Math.min(1, v)));
+  const ch = [us(0.6 * Math.sin(t * 0.9)), us(0.5 * Math.sin(t * 0.7 + 1)), us(-1 + 0.35 * (1 + Math.sin(t * 0.4))), us(0.3 * Math.sin(t * 1.3)),
+              fc.armed ? 2000 : 1000, 1500, 1000, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500];
+  const thr = fc.armed ? 0.35 + 0.15 * Math.sin(t) : 0;
+  const m = [thr, thr * 1.04, thr * 0.97, thr * 1.01].map((v) => Math.round(v * 1000));
+  const sv = [us(0.5 * Math.sin(t * 0.9) + 0.3 * Math.sin(t * 0.7 + 1)), us(-0.5 * Math.sin(t * 0.9) + 0.3 * Math.sin(t * 0.7 + 1)), 1500, 1500];
+  return ["GR," + ch.join(","), "GO,4," + m.join(",") + "," + sv.join(",")];
+}
+// demo GPS for the screen "GPS": 14 satellites heard, signals drift slowly, the fix comes after ~20 s
+const GPS_DEMO = [["G", 2, 42], ["G", 5, 38], ["G", 9, 26], ["G", 12, 45], ["G", 13, 31], ["G", 15, 19], ["G", 18, 40],
+                  ["G", 20, 36], ["G", 24, 23], ["G", 29, 47], ["R", 70, 29], ["R", 71, 34], ["S", 124, 31], ["G", 30, 14]];
+let gpsDemoStart = 0;
+function gpsDemoLines() {
+  const t = now() / 1000;
+  if (!gpsDemoStart) gpsDemoStart = t;
+  const age = t - gpsDemoStart, fix = age > 20 ? 3 : 1;
+  let sv = GPS_DEMO.map(([sys, id, c], i) => ({ sys, id, cno: Math.max(0, Math.round(c + 3 * Math.sin(t * 0.5 + i))), used: 0 }));
+  sv.sort((a, b) => b.cno - a.cno);
+  const heard = sv.length, best = sv[0].cno, avg = Math.round(sv.reduce((s, v) => s + v.cno, 0) / heard), strong = sv.filter((v) => v.cno >= 30).length;
+  const used = fix === 3 ? sv.filter((v) => v.cno >= 33 && v.sys !== "S").slice(0, 9) : [];
+  used.forEach((v) => (v.used = 1));
+  const top = sv.slice(0, 12).sort((a, b) => (a.sys === b.sys ? a.id - b.id : a.sys < b.sys ? -1 : 1));
+  const cnt = (c) => sv.filter((v) => v.sys === c).length;
+  const d = new Date(), tv = age > 3 ? 1 : 0;
+  return ["GV," + top.length + top.map((v) => `,${v.sys}${v.id}:${v.cno}:${v.used}`).join(""),
+          ["GT", 3, 115200, 1690, 30, 0, 0, fix === 3 ? 100 : 100, fix, used.length, fix === 3 ? 12 : -1, heard, best, avg, strong,
+           cnt("G"), cnt("S"), cnt("E"), cnt("C"), cnt("R"), tv, d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), 1,
+           fix >= 2 ? 393284700 : 0, fix >= 2 ? 91459400 : 0].join(",")];   // position (FC v0.46.0), 1e-7 degrees: 39.32847 N, 9.14594 E as all demos
+}
+function bridgeTick() {
+  if (fc.gpsUntil && now() < fc.gpsUntil && !fc.armed && !fc.linkBad && gs.paired && !gs.otaMode && (!gs.gpsTick || now() - gs.gpsTick >= 1000)) {
+    gs.gpsTick = now(); gpsDemoLines().forEach(fcOut);
+  }
+  if (fc.rcUntil && now() < fc.rcUntil && !fc.armed && !fc.linkBad && gs.paired && !gs.otaMode && (!gs.rcT || now() - gs.rcT >= 100)) {
+    gs.rcT = now(); rcDemoLines().forEach(fcOut);
+  }
+  if (fc.linkBad || !gs.paired || gs.otaMode) return;
+  const radioInFlight = fc.vals.wifi_armoff < 0.5 || gs.flightOn;      // access point stays on, or ESP-NOW only
+  if (fc.armed && !radioInFlight) return;
+  gsAttitude(fc.roll, fc.pitch, fc.armed, fc.volts, fc.volts > 0 && fc.volts < (fc.vals.bat_cells || 4) * (fc.vals.bat_warn || 3.3));
+}
+
+// =====================================================================
+// GROUND STATION (port of wovFC46_Ground v0.46.0)
+// =====================================================================
+const W = 480, H = 480, CX = 240, CY = 240;
+const C = { BLACK: "#000", WHITE: "#fff", SKY: "#2f78d6", GND: "#7a4a1f", RIM: "#1c3f78", YEL: "#ffd400", BG: "#0b1220", BG2: "#16213a",
+            ACC: "#2470e6", DIM: "#7d8aa5", TXT: "#e8eefc", RED: "#e5484d", GRN: "#3ecf8e", TRACK: "#26324a", VAL1: "#aab6cf" };
+const FONT = "\"DejaVu Sans\", Verdana, \"Segoe UI\", Arial, sans-serif";
+const F_S = { px: 21 }, F_M = { px: 29 }, F_L = { px: 42 };
+const cv = document.getElementById("scr"), ctx = cv.getContext("2d");
+function setupCanvas() {
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = 480 * dpr; cv.height = 480 * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+const now = () => performance.now();
+const STALE_MS = 1200, LONG_MS = 600;
+const TR = (de, en) => gs.lang ? en : de;
+
+// ---- drawing ----
+const fillAll = (c) => { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); };
+function circle(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+function rrect(x, y, w, h, r, c) {
+  r = Math.min(r, h / 2, w / 2);
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
+}
+function thickArc(r, w, a0, a1, c) {
+  if (a1 <= a0) return;
+  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "butt"; ctx.beginPath();
+  ctx.arc(CX, CY, r, (a0 - 90) * Math.PI / 180, (a1 - 90) * Math.PI / 180); ctx.stroke();
+}
+function line(x0, y0, x1, y1, w, c, round) {
+  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = round ? "round" : "butt";
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+}
+function tri(a, b, c, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fill(); }
+const setF = (f) => { ctx.font = `bold ${f.px}px ${FONT}`; };
+const textW = (f, s) => { setF(f); return ctx.measureText(s).width; };
+function text(f, x, y, s, col, align) {
+  setF(f); ctx.fillStyle = col; ctx.textBaseline = "alphabetic";
+  ctx.textAlign = align === 1 ? "center" : align === 2 ? "right" : "left";
+  ctx.fillText(s, x, y);
+}
+const textC = (f, x, cy, s, col, align) => text(f, x, cy + f.px * 0.34, s, col, align === undefined ? 1 : align);
+function fitText(f, s, maxW) {
+  if (textW(f, s) <= maxW) return s;
+  const a = Array.from(s);
+  while (a.length) { a.pop(); const t = a.join("") + "…"; if (textW(f, t) <= maxW) return t; }
+  return "…";
+}
+function textWrap(f, x, y, maxW, s, col, lineH, maxLines) {
+  const lines = [];
+  for (const para of String(s).split("\n")) {
+    let cur = "";
+    for (const w of para.split(" ")) {
+      const t = cur ? cur + " " + w : w;
+      if (cur && textW(f, t) > maxW) { lines.push(cur); cur = w; } else cur = t;
+    }
+    lines.push(cur);
+  }
+  lines.slice(0, maxLines).forEach((l, i) => text(f, x, y + i * lineH, l, col, 1));
+}
+function shade(x, y, w, h, r, a) { ctx.globalAlpha = a / 256; rrect(x, y, w, h, r, "#000"); ctx.globalAlpha = 1; }
+
+// ---- artificial horizon (same geometry as the firmware: 200 units -> 480 px) ----
+const AS = 2.4, AK = 2.8 * AS, AR = 225;
+function drawAhi(roll, pitch) {
+  const rr = roll * Math.PI / 180, sr = Math.sin(rr), cr = Math.cos(rr), po = pitch * AK;
+  const toS = (x, y) => { const qy = y - po; return [CX + x * cr + qy * sr, CY - x * sr + qy * cr]; };
+  fillAll(C.BLACK);
+  circle(CX, CY, 99 * AS, C.RIM);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX, CY, AR, 0, Math.PI * 2); ctx.clip();
+  ctx.translate(CX, CY); ctx.rotate(-rr); ctx.translate(0, -po);
+  ctx.fillStyle = C.SKY; ctx.fillRect(-900, -1800, 1800, 1800);
+  ctx.fillStyle = C.GND; ctx.fillRect(-900, 0, 1800, 1800);
+  line(-400, 0, 400, 0, 1.6 * AS, C.WHITE);
+  ctx.restore();
+  // pitch ladder (lines every 5 deg, numbers every 10 deg, inside r 72); numbers upright as on the station
+  const RL = 72 * AS;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX, CY, RL, 0, Math.PI * 2); ctx.clip();
+  const aMin = Math.floor((-pitch - 32) / 5) * 5, aMax = Math.ceil((-pitch + 32) / 5) * 5;
+  for (let a = aMin; a <= aMax; a += 5) {
+    if (a === 0 || a < -90 || a > 90) continue;
+    const big = a % 10 === 0, w = (big ? 24 : 8) * AS, ly = -a * AK;
+    const p0 = toS(-w, ly), p1 = toS(w, ly);
+    line(p0[0], p0[1], p1[0], p1[1], 1.4 * AS, C.WHITE);
+    if (big) {
+      const t = String(Math.abs(a)), tw = textW(F_S, t);
+      for (const sg of [-1, 1]) {
+        const p = toS(sg * (w + 4 * AS + tw / 2), ly);
+        if (Math.hypot(p[0] - CX, p[1] - CY) + tw / 2 < RL) textC(F_S, p[0], p[1], t, C.WHITE, 1);
+      }
+    }
+  }
+  ctx.restore();
+  // vignette
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX, CY, AR, 0, Math.PI * 2); ctx.clip();
+  const g = ctx.createRadialGradient(CX, CY, AR * 0.8, CX, CY, AR);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.35)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  // roll scale, index, pointer
+  for (const k of [10, 20, 30, 45, 60]) for (const sg of [-1, 1]) {
+    const r = sg * k * Math.PI / 180, len = (k === 30 || k === 60) ? 12 : 6;
+    line(CX + Math.sin(r) * 92 * AS, CY - Math.cos(r) * 92 * AS, CX + Math.sin(r) * (92 - len) * AS, CY - Math.cos(r) * (92 - len) * AS, 2.2 * AS, C.WHITE, true);
+  }
+  tri([CX - 7 * AS, CY - 93 * AS], [CX + 7 * AS, CY - 93 * AS], [CX, CY - 80 * AS], C.WHITE);
+  const rp = (x, y) => [CX + (x * cr + y * sr) * AS, CY + (-x * sr + y * cr) * AS];
+  tri(rp(0, -77), rp(-6, -67), rp(6, -67), C.YEL);
+  // aircraft symbol
+  for (let pass = 0; pass < 2; pass++) {
+    const w = (pass ? 3 : 5.5) * AS, h = w / 2, c = pass ? C.YEL : C.BLACK;
+    ctx.fillStyle = c;
+    for (const sg of [-1, 1]) {
+      const xo = sg * 54 * AS, xi = sg * 20 * AS, xa = Math.min(xo, xi - sg * h), xb = Math.max(xo, xi - sg * h);
+      ctx.fillRect(CX + xa, CY - h, xb - xa, w);
+      ctx.fillRect(CX + xi - h, CY - h, w, 8 * AS + h);
+    }
+  }
+  circle(CX, CY, 3.6 * AS, C.BLACK);
+  circle(CX, CY, 2.6 * AS, C.YEL);
+}
+
+// ---- QR code (same encoder as the firmware: byte mode, level M, versions 1..6) ----
+function qrMake(text) {
+  const TOTAL = [0, 26, 44, 70, 100, 134, 172], ECC = [0, 10, 16, 26, 18, 24, 16], BLK = [0, 1, 1, 1, 2, 2, 4];
+  const bytes = Array.from(new TextEncoder().encode(text));
+  let ver = 0;
+  for (let v = 1; v <= 6; v++) if (12 + bytes.length * 8 <= (TOTAL[v] - ECC[v] * BLK[v]) * 8) { ver = v; break; }
+  if (!ver) return null;
+  const size = 17 + 4 * ver, nB = BLK[ver], ecc = ECC[ver], dataCw = TOTAL[ver] - ecc * nB, bl = dataCw / nB;
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = ((z << 1) ^ ((z >> 7) * 0x11D)) & 0x1FF; z ^= ((y >> i) & 1) * x; } return z & 0xFF; };
+  const bits = [];
+  const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8));
+  put(0, Math.min(4, dataCw * 8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  for (let p = 0xEC; bits.length < dataCw * 8; p ^= 0xEC ^ 0x11) put(p, 8);
+  const data = [];
+  for (let i = 0; i < dataCw; i++) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j]; data.push(b); }
+  const gen = new Array(ecc).fill(0); gen[ecc - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < ecc; i++) { for (let j = 0; j < ecc; j++) { gen[j] = mul(gen[j], root); if (j + 1 < ecc) gen[j] ^= gen[j + 1]; } root = mul(root, 2); }
+  const eb = [];
+  for (let b = 0; b < nB; b++) {
+    const r = new Array(ecc).fill(0);
+    for (let i = 0; i < bl; i++) { const f = data[b * bl + i] ^ r.shift(); r.push(0); for (let j = 0; j < ecc; j++) r[j] ^= mul(gen[j], f); }
+    eb.push(r);
+  }
+  const cw = [];
+  for (let i = 0; i < bl; i++) for (let b = 0; b < nB; b++) cw.push(data[b * bl + i]);
+  for (let i = 0; i < ecc; i++) for (let b = 0; b < nB; b++) cw.push(eb[b][i]);
+  const M = [], Fn = [];
+  for (let y = 0; y < size; y++) { M.push(new Array(size).fill(0)); Fn.push(new Array(size).fill(0)); }
+  const set = (x, y, d) => { M[y][x] = d ? 1 : 0; Fn[y][x] = 1; };
+  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  if (ver >= 2) { const a = size - 7; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(a + dx, a + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+  const format = (mask) => {
+    let rem = mask; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+    const b = ((mask << 10) | rem) ^ 0x5412, bit = (i) => (b >> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, 1);
+  };
+  format(0);
+  let i = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+      if (!Fn[y][x] && i < cw.length * 8) { M[y][x] = (cw[i >> 3] >> (7 - (i & 7))) & 1; i++; }
+    }
+  }
+  const mbit = (m, x, y) => [(x + y) % 2 === 0, y % 2 === 0, x % 3 === 0, (x + y) % 3 === 0, (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0,
+    x * y % 2 + x * y % 3 === 0, (x * y % 2 + x * y % 3) % 2 === 0, ((x + y) % 2 + x * y % 3) % 2 === 0][m];
+  const apply = (m) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!Fn[y][x] && mbit(m, x, y)) M[y][x] ^= 1; };
+  const penalty = () => {
+    let p = 0;
+    for (let pass = 0; pass < 2; pass++) for (let a = 0; a < size; a++) { let run = 1; for (let b = 1; b < size; b++) { const c0 = pass ? M[b][a] : M[a][b], c1 = pass ? M[b - 1][a] : M[a][b - 1]; if (c0 === c1) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+    for (let y = 0; y + 1 < size; y++) for (let x = 0; x + 1 < size; x++) if (M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) p += 3;
+    let dark = 0; M.forEach(r => r.forEach(v => dark += v));
+    const tot = size * size, k = Math.floor((Math.abs(dark * 20 - tot * 10) + tot - 1) / tot) - 1;
+    return p + Math.max(0, k) * 10;
+  };
+  let best = 0, bestP = -1;
+  for (let m = 0; m < 8; m++) { apply(m); format(m); const p = penalty(); if (bestP < 0 || p < bestP) { bestP = p; best = m; } apply(m); }
+  apply(best); format(best);
+  return { size, M };
+}
+
+// ---- state ----
+const SC = { AHI: 0, MAIN: 1, GROUP: 2, EDIT: 3, STATS: 4, CAL: 5, GS: 6, INFO: 7, WAIT: 8, MSG: 9, CONFIRM: 10, OTA: 11, RC: 12, GPS: 13 };
+const IK = { BACK: 0, STATS: 1, GROUP: 2, PARAM: 3, CAL: 4, SAVE: 5, GSMENU: 6, ACT: 7, INFO: 8, LOCAL: 9, RC: 10, GPS: 11 };
+const ACT = { CALIB: 0, LEVEL: 1, CURCAL: 2, PAIR: 3, FCINFO: 4, OTA: 5 };
+const CF = { SAVE_LEAVE: 0, CALIB: 1, LEVEL: 2, CURCAL: 3, SAVE: 4, OTA: 5 };
+const OP = { NONE: 0, PDUMP: 1, SET: 2, SAVE: 3, STATS: 4, CALIB: 5, LEVEL: 6, CURCAL: 7 };
+const WAIT_PAIR = 100;
+const gs = {
+  rcIn: [], rcOut: [], rcSel: 0, rcData: 0, rcReq: 0, rcT: 0,
+  gpsSv: [], gpsT: [], gpsSel: 0, gpsData: 0, gpsReq: 0, gpsTick: 0,
+  lang: 0, paired: false, brName: "", bright: 80, flightOn: true,
+  pairing: false, pairAuto: false, pairT0: 0, pairTx: 0, pairFound: null,
+  lastA: 0, aCount: 0, aRate: 0, aRateT: 0, roll: 0, pitch: 0, armed: false, volts: 0, batWarn: false,
+  pv: {}, paramsOk: false, dirty: false, fcVer: "", drone: "",
+  op: { kind: 0 }, pdumpCount: 0, st: { FS: [], FD: [], FX: [], FG: [] },
+  screen: SC.AHI, items: [], sel: 0, title: "", redraw: true, mainSel: 0, groupSel: 0, curGroup: 0, editRet: SC.GROUP,
+  toast: "", toastUntil: 0, editDef: -1, editLocal: -1, editVal: 0,
+  msg: { title: "", text: "", col: C.TXT, next: SC.MAIN }, confirmWhat: 0, confirmSel: 1, retScreen: SC.MAIN, waitKind: 0,
+  otaMode: false, ota: { state: 0, total: 0, done: 0, err: "", restartAt: 0 }, qr: null, turnGap: 1000, lastTurn: 0, wasOk: false,
+};
+gs.lang = fc.vals.lang ? 1 : 0;
+const linkOk = () => gs.paired && gs.lastA !== 0 && now() - gs.lastA < STALE_MS;
+function gsAttitude(r, p, armed, volts, warn) {
+  gs.roll = Math.round(r * 10) / 10; gs.pitch = Math.round(p * 10) / 10; gs.armed = armed;
+  gs.volts = volts || 0; gs.batWarn = !!warn;
+  gs.lastA = now(); gs.aCount++;
+  if (gs.screen === SC.AHI) gs.redraw = true;
+}
+
+// parameters shown here (same table as the firmware)
+const ONOFF = "0:Aus/Off|1:An/On";
+const PDEFS = [
+  ["roll_p", "Roll P", "Roll P", 0.0001, 4, "", null], ["roll_i", "Roll I", "Roll I", 0.0001, 4, "", null],
+  ["roll_d", "Roll D", "Roll D", 0.000001, 6, "", null], ["roll_ff", "Roll FF", "Roll FF", 0.0001, 4, "", null],
+  ["pitch_p", "Pitch P", "Pitch P", 0.0001, 4, "", null], ["pitch_i", "Pitch I", "Pitch I", 0.0001, 4, "", null],
+  ["pitch_d", "Pitch D", "Pitch D", 0.000001, 6, "", null], ["pitch_ff", "Pitch FF", "Pitch FF", 0.0001, 4, "", null],
+  ["yaw_p", "Gier P", "Yaw P", 0.0001, 4, "", null], ["yaw_i", "Gier I", "Yaw I", 0.0001, 4, "", null],
+  ["yaw_d", "Gier D", "Yaw D", 0.000001, 6, "", null], ["yaw_ff", "Gier FF", "Yaw FF", 0.0001, 4, "", null],
+  ["lim_out_rp", "Begrenzung Roll/Pitch", "Output limit roll/pitch", 0.01, 2, "", null],
+  ["lim_out_yaw", "Begrenzung Gier", "Output limit yaw", 0.01, 2, "", null],
+  ["fw_roll_p", "Roll P", "Roll P", 0.0001, 4, "", null], ["fw_roll_i", "Roll I", "Roll I", 0.0001, 4, "", null],
+  ["fw_roll_d", "Roll D", "Roll D", 0.000001, 6, "", null], ["fw_roll_ff", "Roll FF", "Roll FF", 0.0001, 4, "", null],
+  ["fw_pitch_p", "Pitch P", "Pitch P", 0.0001, 4, "", null], ["fw_pitch_i", "Pitch I", "Pitch I", 0.0001, 4, "", null],
+  ["fw_pitch_d", "Pitch D", "Pitch D", 0.000001, 6, "", null], ["fw_pitch_ff", "Pitch FF", "Pitch FF", 0.0001, 4, "", null],
+  ["fw_yaw_p", "Gier P", "Yaw P", 0.0001, 4, "", null], ["fw_yaw_i", "Gier I", "Yaw I", 0.0001, 4, "", null],
+  ["fw_yaw_d", "Gier D", "Yaw D", 0.000001, 6, "", null], ["fw_yaw_ff", "Gier FF", "Yaw FF", 0.0001, 4, "", null],
+  ["fw_lim_out", "Begrenzung", "Output limit", 0.01, 2, "", null],
+  ["maxdeg_rp_rate", "Rate Roll/Pitch", "Rate roll/pitch", 10, 0, "°/s", null],
+  ["maxdeg_yaw_rate", "Rate Gier", "Rate yaw", 10, 0, "°/s", null],
+  ["maxdeg_rp_angle", "Rate im ANGLE", "Rate in ANGLE", 10, 0, "°/s", null],
+  ["angle_max", "Max. Winkel ANGLE", "Max. angle ANGLE", 1, 0, "°", null],
+  ["angle_p", "Winkel P", "Angle P", 0.1, 1, "", null], ["rc_expo", "Expo", "Expo", 0.01, 2, "", null],
+  ["air_mode", "Air Mode", "Air Mode", 1, 0, "", ONOFF], ["mot_idle", "Leerlauf", "Motor idle", 0.01, 2, "", null],
+  ["fw_maxdeg_roll_rate", "Rate Roll", "Rate roll", 10, 0, "°/s", null],
+  ["fw_maxdeg_pitch_rate", "Rate Pitch", "Rate pitch", 10, 0, "°/s", null],
+  ["fw_maxdeg_yaw_rate", "Rate Gier", "Rate yaw", 10, 0, "°/s", null],
+  ["trim_fw_roll", "Trimm Roll", "Trim roll", 0.1, 1, "°", null], ["trim_fw_pitch", "Trimm Pitch", "Trim pitch", 0.1, 1, "°", null],
+  ["fw_force_rate", "Immer RATE", "Always RATE", 1, 0, "", ONOFF],
+  ["transition_angle", "Kippwinkel", "Tilt angle", 1, 0, "°", null], ["transition_time", "Dauer", "Duration", 0.1, 1, "s", null],
+  ["transition_mid", "Fader-Mitte", "Fader middle", 0.05, 2, "", null],
+  ["trim_hv_roll", "Trimm Schweben Roll", "Hover trim roll", 0.1, 1, "°", null],
+  ["trim_hv_pitch", "Trimm Schweben Pitch", "Hover trim pitch", 0.1, 1, "°", null],
+  ["bat_cells", "Zellen", "Cells", 1, 0, "S", "0:Automatisch/Automatic"],
+  ["bat_warn", "Warnung je Zelle", "Warning per cell", 0.01, 2, "V", "0:Aus/Off"],
+  ["bat_capacity", "Kapazität", "Capacity", 50, 0, "mAh", "0:Unbekannt/Unknown"],
+  ["bat_warn_pct", "Warnung Restladung", "Remaining charge warning", 1, 0, "%", "0:Aus/Off"],
+  ["cur_en", "Stromsensor", "Current sensor", 1, 0, "", "0:Aus/Off|2:I2C (Matek)/I2C (Matek)"],
+  ["osd_en", "FPV-OSD", "FPV OSD", 1, 0, "", ONOFF],
+  ["osd_font", "OSD-Schrift", "OSD font", 1, 0, "", "0:Betaflight/Betaflight|1:ArduPilot/ArduPilot|2:wovFC/wovFC"],
+  ["osd_ah_mode", "OSD-Horizont", "OSD horizon", 1, 0, "", "0:Immer/Always|1:Nur Schweben/Hover only|2:Nur Vorwärts/Forward only"],
+  ["log_mode", "Flug-Log", "Flight log", 1, 0, "", "0:Aus/Off|1:Beim Armieren/When armed|2:Immer/Always"],
+  ["log_report", "Flugbericht (PDF)", "Flight report (PDF)", 1, 0, "", ONOFF], ["gps_en", "GPS", "GPS", 1, 0, "", ONOFF],
+  ["gps_baud", "GPS-Baudrate", "GPS baud rate", 1, 0, "", "0:Automatisch/Automatic|1:9600/9600|2:19200/19200|3:38400/38400|4:57600/57600|5:115200/115200|6:230400/230400"],
+  ["gps_rate", "GPS-Rate", "GPS rate", 1, 0, "", "0:Maximal (10 Hz)/Maximal (10 Hz)|1:5 Hz/5 Hz"],
+  ["wifi_armoff", "WLAN beim Armieren", "WiFi when armed", 1, 0, "", "1:Aus/Off|0:Bleibt an/Stays on"],
+  ["trim_roll", "Level Roll", "Level roll", 0.1, 1, "°", null], ["trim_pitch", "Level Pitch", "Level pitch", 0.1, 1, "°", null],
+].map(([name, de, en, step, dec, unit, opts]) => ({ name, de, en, step, dec, unit, opts }));
+const pdefIdx = (n) => PDEFS.findIndex(d => d.name === n);
+const GROUPS = [
+  ["PID Schwebeflug", "PID hover", 0, "roll_p roll_i roll_d roll_ff pitch_p pitch_i pitch_d pitch_ff yaw_p yaw_i yaw_d yaw_ff lim_out_rp lim_out_yaw"],
+  ["PID Vorwärtsflug", "PID forward flight", 1, "fw_roll_p fw_roll_i fw_roll_d fw_roll_ff fw_pitch_p fw_pitch_i fw_pitch_d fw_pitch_ff fw_yaw_p fw_yaw_i fw_yaw_d fw_yaw_ff fw_lim_out"],
+  ["Raten und Winkel", "Rates and angles", 0, "maxdeg_rp_rate maxdeg_yaw_rate maxdeg_rp_angle angle_max angle_p rc_expo air_mode mot_idle"],
+  ["Vorwärtsflug Raten", "Forward flight rates", 1, "fw_maxdeg_roll_rate fw_maxdeg_pitch_rate fw_maxdeg_yaw_rate trim_fw_roll trim_fw_pitch fw_force_rate"],
+  ["Transition", "Transition", 2, "transition_angle transition_time transition_mid trim_hv_roll trim_hv_pitch"],
+  ["Akku", "Battery", 0, "bat_cells bat_warn bat_capacity bat_warn_pct cur_en"],
+  ["OSD, Log, WLAN", "OSD, log, WiFi", 0, "osd_en osd_font osd_ah_mode log_mode log_report gps_en gps_baud gps_rate wifi_armoff"],
+];
+const pvGet = (n, d) => gs.pv[n] ? gs.pv[n].v : (d || 0);
+const groupVisible = (g) => GROUPS[g][2] === 1 ? pvGet("fw_en") > 0.5 : GROUPS[g][2] === 2 ? pvGet("fw_en") > 0.5 && pvGet("hover_en") > 0.5 : true;
+function numStr(v, dec) {
+  if (Math.abs(v) * Math.pow(10, dec) < 0.5) v = 0;
+  let s = (+v).toFixed(dec);
+  return gs.lang === 0 ? s.replace(".", ",") : s;
+}
+function optText(opts, v) {
+  if (!opts) return null;
+  for (const e of opts.split("|")) { const [a, t] = e.split(":"); if (Math.abs(parseFloat(a) - v) < 0.01) { const p = t.split("/"); return gs.lang ? (p[1] || p[0]) : p[0]; } }
+  return null;
+}
+const optValues = (opts) => opts ? opts.split("|").map(e => parseFloat(e)) : [];
+const isChoice = (d, p) => { if (!d.opts || !p) return false; const n = optValues(d.opts).length, r = Math.abs(p.mx - p.mn); return n >= 2 && (r <= 2.01 || n >= Math.round(r) + 1); };
+function valueStr(di, v) {
+  const d = PDEFS[di], o = optText(d.opts, v);
+  if (o !== null) return o;
+  const sp = d.unit && !["°", "%", "S"].includes(d.unit) ? " " : "";
+  return numStr(v, d.dec) + sp + d.unit;
+}
+
+// ---- commands ----
+function sendCmd(c) { if (gs.paired) setTimeout(() => fcCommand(c), 5); }
+function opStart(kind, cmd, expect, timeout, maxTries) {
+  gs.op = { kind, cmd, expect, t0: now(), timeout, tries: 1, maxTries, done: false, ok: false, msg: "" };
+  if (kind === OP.PDUMP) gs.pdumpCount = 0;
+  if (kind === OP.STATS) gs.st = { FS: [], FD: [], FX: [], FG: [] };
+  sendCmd(cmd);
+}
+const opFinish = (ok, msg) => { gs.op.done = true; gs.op.ok = ok; gs.op.msg = msg || ""; };
+function opService() {
+  const o = gs.op;
+  if (!o.kind || o.done || now() - o.t0 < o.timeout) return;
+  if (o.tries < o.maxTries) { o.tries++; o.t0 = now(); if (o.kind === OP.PDUMP) gs.pdumpCount = 0; sendCmd(o.cmd); return; }
+  opFinish(false, TR("Keine Antwort vom FC", "No answer from the FC"));
+}
+const csv = (s) => s.split(",").map(parseFloat);
+function fcLine(l) {
+  const o = gs.op;
+  if (l.startsWith("GV,")) {                                // screen "GPS": satellites
+    const f = l.slice(3).split(","), n = +f[0];
+    gs.gpsSv = f.slice(1, 1 + n).map((e) => { const [a, c, u] = e.split(":"); return { sys: a[0], id: +a.slice(1), cno: +c, used: +u }; });
+    gs.gpsData = now(); if (gs.screen === SC.GPS) gs.redraw = true;
+    return;
+  }
+  if (l.startsWith("GT,")) { gs.gpsT = l.slice(3).split(",").map(Number); gs.gpsData = now(); if (gs.screen === SC.GPS) gs.redraw = true; return; }
+  if (/^G[RO],/.test(l)) {                                  // screen "Kanäle": receiver channels / outputs
+    const f = l.slice(3).split(",").map(Number);
+    if (l[1] === "R") gs.rcIn = f; else gs.rcOut = f;
+    gs.rcData = now();
+    if (gs.screen === SC.RC) gs.redraw = true;
+    return;
+  }
+  if (l.startsWith("P,")) {
+    const f = l.split(","), n = f[1];
+    gs.pv[n] = { v: +f[2], mn: +f[3], mx: +f[4], def: +f[5] };
+    if (n === "lang" && (+f[2] === 0 || +f[2] === 1) && +f[2] !== gs.lang) gs.lang = +f[2];
+    if (o.kind === OP.PDUMP && !o.done) { gs.pdumpCount++; gs.redraw = true; }
+    return;
+  }
+  if (l.startsWith("N,name_drone,")) { gs.drone = l.slice(13, 33); return; }
+  if (l.startsWith("I,wovFC v")) { gs.fcVer = l.slice(2).split(",")[0]; return; }
+  if (o.kind === OP.STATS && !o.done) {
+    for (const k of ["FS", "FD", "FX", "FG"]) if (l.startsWith(k + ",")) gs.st[k] = csv(l.slice(3));
+  }
+  if (o.kind && !o.done) {
+    if (l.startsWith(o.expect)) {
+      if (o.kind === OP.SET) { const p = gs.pv[o.expect.slice(7)]; if (p) p.v = parseFloat(l.slice(l.lastIndexOf(",") + 1)); gs.dirty = true; }
+      if (o.kind === OP.SAVE) gs.dirty = false;
+      if (o.kind === OP.PDUMP) gs.paramsOk = true;
+      if (o.kind === OP.LEVEL) { const f = csv(l.slice(9)); if (gs.pv.trim_roll) gs.pv.trim_roll.v = f[0]; if (gs.pv.trim_pitch) gs.pv.trim_pitch.v = f[1]; gs.dirty = true; }
+      opFinish(true, l);
+    } else if (l.startsWith("ERR,")) opFinish(false, l.slice(4));
+  }
+}
+
+// ---- screens ----
+function addItem(label, value, kind, ref) { gs.items.push({ label, value: value || "", kind, ref: ref || 0 }); }
+function showToast(t) { gs.toast = t; gs.toastUntil = now() + 1800; gs.redraw = true; }
+function buildMain() {
+  gs.items = []; gs.title = gs.drone || "wovFC";
+  addItem(TR("Horizont", "Horizon"), "", IK.BACK);
+  if (linkOk()) addItem(TR("Kanäle", "Channels"), "›", IK.RC);
+  if (linkOk()) addItem("GPS", "›", IK.GPS);
+  if (linkOk() && gs.paramsOk) {
+    addItem(TR("Flugstatistik", "Flight statistics"), "›", IK.STATS);
+    GROUPS.forEach((g, i) => { if (groupVisible(i)) addItem(TR(g[0], g[1]), "›", IK.GROUP, i); });
+    addItem(TR("Kalibrieren", "Calibrate"), "›", IK.CAL);
+    addItem(TR("Speichern", "Save"), gs.dirty ? TR("ungespeichert", "unsaved") : "", IK.SAVE);
+  }
+  addItem(TR("Bodenstation", "Ground station"), "›", IK.GSMENU);
+}
+function buildGroup(g) {
+  gs.items = []; gs.title = TR(GROUPS[g][0], GROUPS[g][1]);
+  for (const n of GROUPS[g][3].split(" ")) {
+    const di = pdefIdx(n), p = gs.pv[n];
+    if (di < 0 || !p) continue;
+    addItem(TR(PDEFS[di].de, PDEFS[di].en), valueStr(di, p.v), IK.PARAM, di);
+  }
+}
+function fmtDur(s) { const t = Math.round(s); return t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}` : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }
+function buildStats() {
+  gs.items = []; gs.title = TR("Flugstatistik", "Flight statistics");
+  const { FS: fs, FD: fd, FX: fx, FG: fg } = gs.st, I = (a, b) => addItem(a, b, IK.INFO);
+  if (fs.length < 26) { I(TR("Keine Daten", "No data"), ""); return; }
+  if (fd.length >= 2) I(TR("Letzter Flug", "Last flight"), fmtDur(fd[1]));
+  I(TR("Flugzeit gesamt", "Total flight time"), fmtDur(fs[2]));
+  I(TR("Armiert", "Armed"), String(fs[0] | 0));
+  I(TR("Max. Gas", "Max. throttle"), Math.round(fs[3] * 100) + " %");
+  if (fs[22] > 0) {
+    I(TR("Akku min.", "Battery min."), numStr(fs[21], 2) + " V");
+    I(TR("Zelle min.", "Cell min."), numStr(fs[24], 2) + " V");
+    if (fs[25] > 0) I(TR("Unter Warnschwelle", "Below warning"), numStr(fs[25], 1) + " s");
+  }
+  if (fx.length >= 25 && fx[18] > 0.5) {
+    I(TR("Verbraucht", "Used"), Math.round(fx[19]) + " mAh");
+    I(TR("Strom max.", "Current max."), numStr(fx[20], 1) + " A");
+    I(TR("Strom Mittel", "Current mean"), numStr(fx[21], 1) + " A");
+    if (fx[24] >= 0) I(TR("Restladung", "Remaining"), Math.round(fx[24]) + " %");
+  }
+  I(TR("Funkausfälle", "Link losses"), String(fs[9] | 0));
+  if (fx.length >= 11 && fx[8] > 0.5) { I(TR("LQ min.", "LQ min."), (fx[9] | 0) + " %"); I(TR("RSSI min.", "RSSI min."), (fx[10] | 0) + " dBm"); }
+  I(TR("Max. Neigung R/P", "Max. tilt R/P"), numStr(fs[13], 0) + "° / " + numStr(fs[14], 0) + "°");
+  I(TR("Max. Rate R/P/G °/s", "Max. rate R/P/Y °/s"), `${fs[10] | 0}/${fs[11] | 0}/${fs[12] | 0}`);
+  if (fx.length >= 1) I(TR("Max. Beschleunigung", "Max. acceleration"), numStr(fx[0], 1) + " g");
+  if (fg.length >= 11 && fg[3] > 0.5) {
+    I(TR("GPS max. Tempo", "GPS max. speed"), Math.round(fg[7] * 3.6) + " km/h");
+    I(TR("Max. Entfernung", "Max. distance"), Math.round(fg[8]) + " m");
+    I(TR("Max. Höhe", "Max. height"), Math.round(fg[10]) + " m");
+  }
+  I(TR("Motor am Anschlag", "Motor saturated"), numStr(fs[8], 1) + " s");
+  I(TR("Regelschleife / Überläufe", "Loop time / overruns"), `${fs[15] | 0} µs / ${fs[17] | 0}`);
+}
+function buildCal() {
+  gs.items = []; gs.title = TR("Kalibrieren", "Calibrate");
+  addItem(TR("IMU (Gyro) kalibrieren", "Calibrate IMU (gyro)"), "›", IK.ACT, ACT.CALIB);
+  addItem(TR("Level (waagerecht)", "Level"), "›", IK.ACT, ACT.LEVEL);
+  for (const n of ["trim_roll", "trim_pitch"]) { const di = pdefIdx(n), p = gs.pv[n]; if (di >= 0 && p) addItem(TR(PDEFS[di].de, PDEFS[di].en), valueStr(di, p.v), IK.PARAM, di); }
+  if (pvGet("cur_en") > 0.5 && pvGet("cur_en") < 1.5) addItem(TR("Strom-Nullpunkt", "Current zero point"), "›", IK.ACT, ACT.CURCAL);
+}
+function buildGs() {
+  gs.items = []; gs.title = TR("Bodenstation", "Ground station");
+  addItem(TR("Helligkeit", "Brightness"), gs.bright + " %", IK.LOCAL, 0);
+  addItem(TR("Horizont im Flug", "Horizon in flight"), gs.flightOn ? TR("An", "On") : TR("Aus", "Off"), IK.LOCAL, 1);
+  addItem(TR("Koppeln", "Pair"), "›", IK.ACT, ACT.PAIR);
+  addItem(TR("Firmware-Update", "Firmware update"), "›", IK.ACT, ACT.OTA);
+  addItem(TR("Info", "Info"), "›", IK.ACT, ACT.FCINFO);
+}
+const macStr = (m) => m.map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(":");
+function buildInfo() {
+  gs.items = []; gs.title = "Info";
+  const I = (a, b) => addItem(a, b, IK.INFO);
+  I(TR("Bodenstation", "Ground station"), "v0.46.0");
+  I("Bridge", gs.paired ? gs.brName || "?" : TR("nicht gekoppelt", "not paired"));
+  if (gs.paired) I("MAC", macStr(BRIDGE_MAC));
+  I("FC", (gs.fcVer || "–").replace(/^wovFC /, ""));
+  if (gs.drone) I(TR("Name", "Name"), gs.drone);
+  I(TR("Lage-Pakete", "Attitude rate"), gs.aRate + "/s");
+  I(TR("Eigene MAC", "Own MAC"), macStr(OWN_MAC));
+  I(TR("Kanal", "Channel"), "1");
+}
+function go(sc, selIdx) {
+  gs.screen = sc; gs.redraw = true;
+  const b = { [SC.MAIN]: buildMain, [SC.GROUP]: () => buildGroup(gs.curGroup), [SC.STATS]: buildStats, [SC.CAL]: buildCal, [SC.GS]: buildGs, [SC.INFO]: buildInfo }[sc];
+  if (!b) return;
+  b();
+  gs.sel = Math.max(0, Math.min(selIdx || 0, gs.items.length - 1));
+}
+function message(t, m, col, next) { gs.msg = { title: t, text: m, col, next }; gs.screen = SC.MSG; gs.redraw = true; }
+function confirm(what, ret) { gs.confirmWhat = what; gs.confirmSel = 1; gs.retScreen = ret; gs.screen = SC.CONFIRM; gs.redraw = true; }
+function waitFor(kind, ret) { gs.waitKind = kind; gs.retScreen = ret; gs.screen = SC.WAIT; gs.redraw = true; }
+function openMenu() {
+  if (gs.armed && linkOk()) { showToast(TR("Im Flug gesperrt", "Locked in flight")); return; }
+  if (linkOk() && !gs.paramsOk) { gs.screen = SC.WAIT; opStart(OP.PDUMP, "pdump", "OK,dump", 4000, 3); waitFor(OP.PDUMP, SC.MAIN); return; }
+  go(SC.MAIN, gs.mainSel);
+}
+function leaveMenu() { if (gs.dirty && linkOk()) { confirm(CF.SAVE_LEAVE, SC.AHI); return; } gs.screen = SC.AHI; gs.redraw = true; }
+function startPair(auto) { gs.pairing = true; gs.pairAuto = auto; gs.pairT0 = now(); gs.pairTx = 0; gs.pairFound = null; if (!auto) waitFor(WAIT_PAIR, SC.GS); }
+function savePartner(name) { gs.paired = true; gs.brName = name; gs.paramsOk = false; store("wovGS.paired", "1"); log("sys", "— " + PT("gekoppelt mit ", "paired with ") + name); }
+
+// ---- editor ----
+function editOpen(di) { const p = gs.pv[PDEFS[di].name]; if (!p) return; gs.editDef = di; gs.editLocal = -1; gs.editVal = p.v; gs.screen = SC.EDIT; gs.redraw = true; }
+function editLocalOpen(w) { gs.editDef = -1; gs.editLocal = w; gs.editVal = w === 0 ? gs.bright : (gs.flightOn ? 1 : 0); gs.screen = SC.EDIT; gs.redraw = true; }
+function editStep(n) {
+  if (gs.editLocal === 0) { gs.editVal = Math.max(10, Math.min(100, gs.editVal + n * 5)); gs.bright = gs.editVal; applyBright(); return; }
+  if (gs.editLocal === 1) { if (n & 1) gs.editVal = gs.editVal > 0.5 ? 0 : 1; return; }
+  const d = PDEFS[gs.editDef], p = gs.pv[d.name];
+  if (!p) return;
+  if (isChoice(d, p)) {
+    const vals = optValues(d.opts);
+    let cur = Math.max(0, vals.findIndex(v => Math.abs(v - gs.editVal) < 0.01));
+    cur = Math.max(0, Math.min(vals.length - 1, cur + (n > 0 ? 1 : -1)));
+    const lo = Math.min(p.mn, p.mx), hi = Math.max(p.mn, p.mx);
+    if (vals[cur] >= lo - 0.001 && vals[cur] <= hi + 0.001) gs.editVal = vals[cur];
+    return;
+  }
+  let st = d.step;
+  if (gs.turnGap < 40 || Math.abs(n) >= 2) st *= 10;
+  let v = gs.editVal + n * st;
+  v = Math.round(v / d.step) * d.step;
+  gs.editVal = Math.max(p.mn, Math.min(p.mx, v));
+}
+function editCommit() {
+  if (gs.editLocal === 0) { go(SC.GS, 0); return; }
+  if (gs.editLocal === 1) { gs.flightOn = gs.editVal > 0.5; updState(); go(SC.GS, 1); return; }
+  const d = PDEFS[gs.editDef], p = gs.pv[d.name];
+  if (p && Math.abs(p.v - gs.editVal) < d.step * 0.01) { go(gs.editRet, gs.groupSel); return; }
+  opStart(OP.SET, `set ${d.name} ${gs.editVal.toFixed(d.dec)}`, `OK,set,${d.name}`, 1500, 3);
+  waitFor(OP.SET, gs.editRet);
+}
+function editCancel() {
+  if (gs.editLocal === 0) { gs.bright = +(store("wovGS.bright") || 80); applyBright(); go(SC.GS, 0); return; }
+  if (gs.editLocal === 1) { go(SC.GS, 1); return; }
+  go(gs.editRet, gs.groupSel);
+}
+function applyBright() { cv.style.filter = `brightness(${0.25 + 0.75 * gs.bright / 100})`; }
+
+// ---- drawing of the screens ----
+function drawList() {
+  fillAll(C.BG);
+  const GAP = 58;
+  textC(F_S, CX, 46, fitText(F_S, gs.title, 230), C.ACC, 1);
+  for (let k = -2; k <= 3; k++) {
+    const i = gs.sel + k;
+    if (i < 0 || i >= gs.items.length) continue;
+    const y = CY + k * GAP, d = Math.abs(k * GAP), hw = Math.sqrt(Math.max(0, 226 * 226 - (d + 26) * (d + 26))) - 14;
+    if (hw < 60) continue;
+    const it = gs.items[i], s = k === 0, f = s && it.kind !== IK.INFO ? F_M : F_S;
+    if (s) rrect(CX - hw - 12, y - 28, hw * 2 + 24, 56, 28, it.kind === IK.INFO ? C.BG2 : C.ACC);
+    const cl = s ? C.WHITE : (Math.abs(k) === 1 ? C.TXT : C.DIM), cvv = s ? C.WHITE : (Math.abs(k) === 1 ? C.VAL1 : C.DIM);
+    let lab = it.label, val = it.value;
+    const lx = CX - hw, rx = CX + hw, avail = hw * 2;
+    if (!val) { textC(f, CX, y, fitText(f, lab, avail), cl, 1); continue; }
+    const lw = textW(f, lab), vw = textW(f, val);
+    if (lw + vw + 16 > avail) {
+      if (lw <= avail * 0.45) val = fitText(f, val, avail - lw - 16);
+      else if (vw <= avail * 0.45) lab = fitText(f, lab, avail - vw - 16);
+      else { lab = fitText(f, lab, avail / 2 - 8); val = fitText(f, val, avail - textW(f, lab) - 16); }
+    }
+    textC(f, lx, y, lab, cl, 0);
+    textC(f, rx, y, val, it.kind === IK.SAVE && gs.dirty ? (s ? C.WHITE : C.YEL) : cvv, 2);
+  }
+  if (gs.items.length > 1) {
+    thickArc(229, 5, 60, 120, C.BG2);
+    const a = 60 + 60 * gs.sel / (gs.items.length - 1);
+    thickArc(229, 5, a - 4, a + 4, C.ACC);
+  }
+  if (now() < gs.toastUntil) { shade(CX - 170, 400, 340, 44, 22, 200); textC(F_S, CX, 422, gs.toast, C.YEL, 1); }
+}
+// screen "Kanäle" (as on the display): 16 receiver channels, motors and servos; the knob selects one bar
+function rcBar(x, y, w, h, v, centred, on) {
+  ctx.fillStyle = C.TRACK; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = on ? C.YEL : C.VAL1;
+  if (centred) {
+    if (!(v >= 500)) return;
+    const cy = y + h / 2, d = Math.round(Math.max(-1, Math.min(1, (v - 1500) / 500)) * (h / 2 - 2));
+    if (d > 0) ctx.fillRect(x, cy - d, w, d); else if (d < 0) ctx.fillRect(x, cy, w, -d);
+    ctx.fillStyle = on ? C.WHITE : C.DIM; ctx.fillRect(x - 2, cy, w + 4, 1);
+  } else {
+    const d = Math.round(Math.max(0, Math.min(1, v / 1000)) * (h - 2));
+    if (d > 0) ctx.fillRect(x, y + h - d, w, d);
+  }
+}
+function drawRc() {
+  fillAll(C.BG);
+  textC(F_S, CX, 46, TR("Kanäle", "Channels"), C.ACC, 1);
+  if (!gs.rcData || now() - gs.rcData > 1500) {
+    textC(F_M, CX, CY - 20, linkOk() ? TR("Warte auf Daten …", "Waiting for data …") : TR("Keine Verbindung", "No connection"), C.TXT, 1);
+    textC(F_S, CX, CY + 30, TR("(FC ab v0.44.4)", "(FC v0.44.4 or newer)"), C.DIM, 1);
+    return;
+  }
+  const rin = gs.rcIn, rout = gs.rcOut;
+  const nm = rout.length ? Math.max(0, Math.min(5, rout[0] | 0)) : 0, nSel = 16 + nm + 4;
+  if (gs.rcSel >= nSel) gs.rcSel = nSel - 1;
+  const sel = gs.rcSel;
+  textC(F_S, CX, 84, TR("Empfänger", "Receiver"), C.DIM, 1);
+  for (let i = 0; i < 16; i++) {
+    const x = 80 + i * 20 + 3;
+    rcBar(x, 106, 14, 96, rin[i] || 0, true, sel === i);
+    const fixedLab = (i === 0 || i === 7 || i === 15) && (sel >= 16 || Math.abs(sel - i) > 1);
+    if (fixedLab || sel === i) textC(F_S, x + 7, 222, String(i + 1), sel === i ? C.YEL : C.DIM, 1);
+  }
+  const P = 34, GAP = 22, total = (nm + 4) * P - 12 + (nm ? GAP : 0);
+  let x = CX - total / 2;
+  if (nm) textC(F_S, x + (nm * P - 12) / 2, 302, TR("Motoren", "Motors"), C.DIM, 1);
+  textC(F_S, x + total - (4 * P - 12) / 2, 302, "Servos", C.DIM, 1);
+  for (let k = 0; k < nm + 4; k++) {
+    const mot = k < nm, on = sel === 16 + k;
+    rcBar(x, 322, 22, 68, rout[1 + k] || 0, !mot, on);
+    textC(F_S, x + 11, 410, String(mot ? k + 1 : k - nm + 1), on ? C.YEL : C.DIM, 1);
+    x += P + (k === nm - 1 ? GAP : 0);
+  }
+  let v;
+  if (sel < 16) v = rin[sel] >= 500 ? `${TR("Kanal", "Channel")} ${sel + 1}:  ${rin[sel]} µs` : `${TR("Kanal", "Channel")} ${sel + 1}:  –`;
+  else {
+    const k = sel - 16, o = rout[1 + k] || 0;
+    v = k < nm ? `M${k + 1}:  ${Math.round(o / 10)} %` : `S${k - nm + 1}:  ${Math.round(o)} µs`;
+  }
+  textC(F_M, CX, 262, v, C.WHITE, 1);
+}
+// screen "GPS" (as on the display): 12 satellites as bars, the selected one in words, below the gpstest information
+const GPS_SYS = { G: "GPS", S: "SBAS", E: "Galileo", C: "BeiDou", R: "GLONASS", Q: "QZSS" };
+const dec1 = (v10) => (v10 / 10).toFixed(1).replace(".", TR(",", "."));
+function drawGps() {
+  fillAll(C.BG);
+  textC(F_S, CX, 46, "GPS", C.ACC, 1);
+  const g = gs.gpsT, sv = gs.gpsSv;
+  if (!gs.gpsData || now() - gs.gpsData > 2500 || g.length < 24) {
+    textC(F_M, CX, CY - 20, linkOk() ? TR("Warte auf Daten …", "Waiting for data …") : TR("Keine Verbindung", "No connection"), C.TXT, 1);
+    textC(F_S, CX, CY + 30, TR("(FC ab v0.44.6)", "(FC v0.44.6 or newer)"), C.DIM, 1);
+    return;
+  }
+  const [mode, baud, bps, , , , hz10, fix, sats, acc, heard, best, avg, strong] = g, tv = g[19];
+  const P = 30, W = 20, Y0 = 82, H = 92, x0 = CX - (12 * P - (P - W)) / 2;
+  if (gs.gpsSel >= sv.length) gs.gpsSel = Math.max(0, sv.length - 1);
+  for (let k = 0; k < 12; k++) {
+    const x = x0 + k * P;
+    ctx.fillStyle = C.TRACK; ctx.fillRect(x, Y0, W, H);
+    if (k >= sv.length) continue;
+    const v = sv[k], on = k === gs.gpsSel, h = Math.round((Math.max(0, Math.min(50, v.cno)) * (H - 2)) / 50);
+    ctx.fillStyle = on ? C.YEL : v.used ? C.GRN : v.cno >= 30 ? C.VAL1 : "#6b7891";
+    if (h > 0) ctx.fillRect(x, Y0 + H - h, W, h);
+    textC(F_S, x + W / 2, Y0 + H + 18 + (k & 1) * 19, String(v.id % 100), on ? C.YEL : C.DIM, 1);
+  }
+  if (sv.length) {
+    const v = sv[gs.gpsSel];
+    textC(F_S, CX, 238, `${GPS_SYS[v.sys] || "?"} ${v.id}:  ${v.cno} dBHz${v.used ? TR(" · genutzt", " · used") : ""}`, C.WHITE, 1);
+  } else if (mode !== 9) {
+    textC(F_S, CX, Y0 + H / 2, fix >= 2 ? TR("Modul sendet keine Satellitenliste", "Module sends no satellite list") : TR("Keine Satelliten gehört", "No satellites heard"), C.DIM, 1);
+  }
+  // assessment and position right below the bars (v0.46.0), then the information as in gpstest
+  let y = 266;
+  const line = (t, col) => { const half = Math.sqrt(232 * 232 - (y - CY) * (y - CY)); textC(F_S, CX, y, fitText(F_S, t, 2 * half - 24), col, 1); y += 24; };
+  if (mode === 9) { line(TR("GPS aus (gps_en = 0)", "GPS off (gps_en = 0)"), C.YEL); return; }
+  let m, mc = C.YEL;
+  if (bps === 0) m = TR("Keine GPS-Daten – Kabel?", "No GPS data – wiring?");
+  else if (mode < 2) m = TR("GPS wird eingerichtet …", "Setting up the GPS …");
+  else if (heard === 0 && fix < 2) m = TR("Kein Satellit – Antenne?", "No satellite – antenna?");
+  else if (heard > 0 && best < 25) m = TR("Signale sehr schwach", "Signals very weak");
+  else if (fix < 3 && strong >= 4) m = TR("Gute Signale – Fix bald", "Good signals – fix soon");
+  else if (fix < 3) m = TR("Kein 3D-Fix – freie Sicht?", "No 3D fix – clear sky?");
+  else if (sats < 6) m = TR("Wenige Sat. (gut ab 8)", "Few satellites (good from 8)");
+  else { m = TR("GPS bereit", "GPS ready"); mc = C.GRN; }
+  line(m, mc);
+  if (g.length >= 26 && fix >= 2 && (g[24] || g[25])) {
+    const la = g[24] / 1e7, lo = g[25] / 1e7;
+    line(`${Math.abs(la).toFixed(5)}° ${la >= 0 ? "N" : "S"}  ${Math.abs(lo).toFixed(5)}° ${lo >= 0 ? TR("O", "E") : "W"}`, C.WHITE);
+  } else line(TR("Position: noch kein Fix", "Position: no fix yet"), C.DIM);
+  const md = TR(["Suche", "Konfig.", "NMEA", "UBX"][mode & 3], ["Search", "Config.", "NMEA", "UBX"][mode & 3]);
+  line(bps >= 0 ? `${md} · ${baud} Bd · ${bps} B/s` : `${md} · ${baud} Bd`, C.TXT);
+  const fx = TR(["keine Daten", "kein Fix", "2D-Fix", "3D-Fix"][fix & 3], ["no data", "no fix", "2D fix", "3D fix"][fix & 3]);
+  line(`${hz10 >= 0 ? dec1(hz10) : "–"} ${TR("Pos./s", "pos./s")} · ${fx} · ${sats} Sat.`, C.TXT);
+  if (heard > 0) {
+    const SN = ["GPS", "SBAS", "GAL", "BDS", "GLO"];
+    line(`${TR("Gehört", "Heard")} ${heard}:` + SN.map((n, i) => (g[14 + i] > 0 ? ` ${n} ${g[14 + i]}` : "")).join(""), C.TXT);
+    line(`Max ${best} · Ø ${avg} dBHz · ${strong} ${TR("stark", "strong")}`, C.TXT);
+  }
+  const a = acc >= 0 ? `± ${dec1(acc)} m` : "", p2 = (n) => String(n).padStart(2, "0");
+  const t = tv ? `${p2(g[20])}:${p2(g[21])}:${p2(g[22])} UTC` : "";
+  if (a || t) line(a + (a && t ? " · " : "") + t, C.TXT); else line(TR("Noch keine GPS-Zeit", "No GPS time yet"), C.DIM);
+}
+function drawEdit() {
+  fillAll(C.BG);
+  let lab, val, frac = -1, r1 = "", r2 = "";
+  if (gs.editLocal >= 0) {
+    lab = gs.editLocal === 0 ? TR("Helligkeit", "Brightness") : TR("Horizont im Flug", "Horizon in flight");
+    if (gs.editLocal === 0) { val = gs.editVal + " %"; frac = (gs.editVal - 10) / 90; }
+    else val = gs.editVal > 0.5 ? TR("An", "On") : TR("Aus", "Off");
+  } else {
+    const d = PDEFS[gs.editDef], p = gs.pv[d.name];
+    lab = TR(d.de, d.en); val = valueStr(gs.editDef, gs.editVal);
+    if (p && !isChoice(d, p)) {
+      if (p.mx > p.mn) frac = (gs.editVal - p.mn) / (p.mx - p.mn);
+      r1 = numStr(p.mn, d.dec) + " … " + numStr(p.mx, d.dec);
+      r2 = TR("Standard", "Default") + " " + numStr(p.def, d.dec);
+    }
+  }
+  thickArc(214, 14, -135, 135, C.TRACK);
+  if (frac >= 0) thickArc(214, 14, -135, -135 + 270 * Math.max(0, Math.min(1, frac)), C.ACC);
+  textC(F_M, CX, 150, fitText(F_M, lab, 330), C.DIM, 1);
+  textC(F_L, CX, 232, fitText(F_L, val, 300), C.WHITE, 1);
+  if (r1) textC(F_S, CX, 300, r1, C.DIM, 1);
+  if (r2) textC(F_S, CX, 332, r2, C.DIM, 1);
+  textC(F_M, CX - 178, 232, "–", C.DIM, 1);
+  textC(F_M, CX + 178, 232, "+", C.DIM, 1);
+  textWrap(F_S, CX, 392, 300, TR("Drücken: übernehmen\nHalten: abbrechen", "Press: apply\nHold: cancel"), C.DIM, 28, 2);
+}
+function drawWait() {
+  fillAll(C.BG);
+  const k = gs.waitKind;
+  const t = k === OP.PDUMP ? TR("Lade Parameter", "Loading parameters") : k === OP.SET ? TR("Sende …", "Sending …") : k === OP.SAVE ? TR("Speichere …", "Saving …")
+    : k === OP.STATS ? TR("Lade Statistik", "Loading statistics") : k === OP.CALIB ? TR("IMU-Kalibrierung: ruhig halten", "IMU calibration: hold still")
+    : k === OP.LEVEL ? TR("Level: in Soll-Lage ruhig halten", "Level: hold still in the target attitude") : k === OP.CURCAL ? TR("Strom-Nullpunkt (Motoren aus)", "Current zero point (motors off)")
+    : TR("Suche Bridge … Kopter einschalten, nahe halten", "Searching for the bridge … aircraft on, keep it close");
+  const a0 = (now() % 1200) * 0.3;
+  thickArc(214, 12, -180, 180, C.TRACK);
+  thickArc(214, 12, a0, a0 + 70, C.ACC);
+  textWrap(F_M, CX, 225, 330, t, C.WHITE, 38, 3);
+  if (k === OP.PDUMP) textC(F_S, CX, 320, String(gs.pdumpCount), C.DIM, 1);
+}
+function drawMsg() {
+  fillAll(C.BG);
+  textC(F_M, CX, 150, gs.msg.title, gs.msg.col, 1);
+  textWrap(F_S, CX, 215, 340, gs.msg.text, C.TXT, 30, 5);
+  rrect(CX - 70, 370, 140, 52, 26, C.ACC);
+  textC(F_M, CX, 396, "OK", C.WHITE, 1);
+}
+function drawConfirm() {
+  fillAll(C.BG);
+  const w = gs.confirmWhat;
+  const q = w === CF.SAVE_LEAVE ? TR("Änderungen nicht gespeichert. Jetzt im FC speichern?", "Changes not saved. Save them in the FC now?")
+    : w === CF.SAVE ? TR("Alle Werte im FC speichern (EEPROM)?", "Save all values in the FC (EEPROM)?")
+    : w === CF.CALIB ? TR("IMU kalibrieren? Fahrzeug ruhig hinstellen.", "Calibrate the IMU? Put the vehicle down, still.")
+    : w === CF.LEVEL ? TR("Level kalibrieren? Fahrzeug in Soll-Lage ruhig halten.", "Calibrate level? Hold the vehicle still in its target attitude.")
+    : w === CF.CURCAL ? TR("Strom-Nullpunkt messen? Akku dran, Motoren aus.", "Measure the current zero point? Battery in, motors off.")
+    : TR("Firmware-Update über WLAN starten? Kopter bis zum Neustart getrennt.", "Start the firmware update over WiFi? Aircraft disconnected until the restart.");
+  textWrap(F_M, CX, w === CF.OTA ? 125 : 170, 340, q, C.WHITE, 38, 5);
+  const no = w === CF.SAVE_LEAVE ? TR("Verwerfen", "Discard") : TR("Abbrechen", "Cancel");
+  const yes = w === CF.SAVE_LEAVE || w === CF.SAVE ? TR("Speichern", "Save") : TR("Start", "Start");
+  rrect(CX - 196, 330, 184, 56, 28, gs.confirmSel === 0 ? C.ACC : C.BG2);
+  rrect(CX + 12, 330, 184, 56, 28, gs.confirmSel === 1 ? C.ACC : C.BG2);
+  textC(F_S, CX - 104, 358, fitText(F_S, no, 170), C.WHITE, 1);
+  textC(F_S, CX + 104, 358, fitText(F_S, yes, 170), C.WHITE, 1);
+}
+function drawAhiScreen() {
+  drawAhi(gs.roll, gs.pitch);
+  let m = null, col = C.WHITE;
+  if (!gs.paired) { m = gs.pairing ? TR("Suche Bridge …", "Searching for the bridge …") : TR("Nicht gekoppelt", "Not paired"); col = C.YEL; }
+  else if (!linkOk()) { m = TR("Keine Daten", "No data"); col = C.RED; }
+  if (m) { const w = textW(F_M, m) + 48; shade(CX - w / 2, 158, w, 52, 26, 170); textC(F_M, CX, 184, m, col, 1); }
+  {   // bottom row (v0.46.0, as wovWatch): "Armiert" only when armed, battery voltage with a fixed-width pill
+    const showA = linkOk() && gs.armed, showV = linkOk() && gs.volts > 0.5;
+    if (showA || showV) {
+      const a = TR("Armiert", "Armed"), wa = showA ? textW(F_S, a) + 32 : 0, wv = showV ? textW(F_S, "88.88 V") + 32 : 0;
+      const gap = showA && showV ? 8 : 0;
+      let x = Math.round(CX - (wa + gap + wv) / 2);
+      if (showA) { shade(x, 397, wa, 34, 17, 210); textC(F_S, x + wa / 2, 414, a, C.RED, 1); x += wa + gap; }
+      if (showV) { shade(x, 397, wv, 34, 17, 210); textC(F_S, x + wv / 2, 414, gs.volts.toFixed(2) + " V", gs.batWarn ? C.RED : C.WHITE, 1); }
+    }
+  }
+  if (now() < gs.toastUntil) { const w = textW(F_S, gs.toast) + 40; shade(CX - w / 2, 300, w, 44, 22, 190); textC(F_S, CX, 322, gs.toast, C.YEL, 1); }
+}
+function drawOta() {
+  fillAll(C.BG);
+  const o = gs.ota;
+  textC(F_M, CX, o.state === 0 ? 62 : 112, TR("Firmware-Update", "Firmware update"), C.ACC, 1);
+  if (o.state === 0) {
+    const q = gs.qr, s = Math.floor(228 / (q.size + 6)), qz = 3, wq = (q.size + 2 * qz) * s, x0 = Math.round(CX - wq / 2), y0 = Math.round(208 - wq / 2);
+    rrect(x0 - 4, y0 - 4, wq + 8, wq + 8, 10, C.WHITE);
+    ctx.fillStyle = C.BLACK;
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.M[y][x]) ctx.fillRect(x0 + (x + qz) * s, y0 + (y + qz) * s, s, s);
+    textC(F_S, CX, y0 + wq + 30, `${TR("WLAN", "WiFi")} wovGS  ·  ${TR("Passwort", "Password")} wovGS123`, C.TXT, 1);
+    textC(F_S, CX, y0 + wq + 62, "wovGS.local  ·  192.168.4.1", C.ACC, 1);
+    textC(F_S, CX, y0 + wq + 94, TR("Halten: abbrechen", "Hold: cancel"), C.DIM, 1);
+    return;
+  }
+  const frac = o.total ? Math.min(1, o.done / o.total) : 0;
+  thickArc(214, 14, -180, 180, C.TRACK);
+  if (o.state === 1) {
+    thickArc(214, 14, -180, -180 + 360 * frac, C.ACC);
+    textC(F_L, CX, 225, Math.round(frac * 100) + " %", C.WHITE, 1);
+    textC(F_S, CX, 290, `${Math.floor(o.done / 1024)} / ${Math.floor(o.total / 1024)} kB`, C.DIM, 1);
+    textC(F_S, CX, 330, TR("Empfange Firmware …", "Receiving firmware …"), C.TXT, 1);
+  } else if (o.state === 2) {
+    thickArc(214, 14, -180, 180, C.GRN);
+    textWrap(F_M, CX, 225, 330, TR("Update fertig\nNeustart …", "Update done\nrestarting …"), C.GRN, 40, 2);
+  } else {
+    thickArc(214, 14, -180, 180, C.RED);
+    textC(F_M, CX, 170, TR("Fehler", "Error"), C.RED, 1);
+    textWrap(F_S, CX, 222, 330, o.err, C.TXT, 30, 4);
+    textWrap(F_S, CX, 350, 300, TR("Nochmal senden oder\nhalten: abbrechen", "Send again or\nhold: cancel"), C.DIM, 28, 2);
+  }
+}
+let booting = 0;
+// start picture as on the display: wovFC logo on black for 3 s after switching on (knob or touch skips it)
+let splashUntil = 0;
+const LOGO = new Image();
+LOGO.onload = () => { gs.redraw = true; };
+LOGO.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTQ2IiBoZWlnaHQ9IjE2NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2aWV3Qm94PSIxOSAzMiAyNzMgODIiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0id292IEZDIj48ZGVmcz48bWFzayBpZD0ic3RkbCIgbWFza1VuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeD0iLTQwIiB5PSItNjAiIHdpZHRoPSIzODAiIGhlaWdodD0iMTQwIj48cmVjdCB4PSItNDAiIHk9Ii02MCIgd2lkdGg9IjM4MCIgaGVpZ2h0PSIxNDAiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNLTQwIDI1IEg1MiBNOTggMjUgSDMzMCIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjMuNSIvPjwvbWFzaz48L2RlZnM+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzAgNDgpIHNrZXdYKC0xMikiPjxnIG1hc2s9InVybCgjc3RkbCkiPjxjbGlwUGF0aCBpZD0id3ZCYXNlIiBjbGlwUGF0aFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHJlY3QgeD0iLTQwIiB5PSItNjAiIHdpZHRoPSIzODAiIGhlaWdodD0iMTA4Ii8+PC9jbGlwUGF0aD48ZyBjbGlwLXBhdGg9InVybCgjd3ZCYXNlKSI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiID48cGF0aCBkPSJNMC4wIDAuMCBMMTAuMCA0MC4wIEwyMy4wIDEzLjAgTDM2LjAgNDAuMCBMNDYuMCAwLjAiLz48cGF0aCBkPSJNMTA0LjAgMC4wIEwxMjAuMCA0MC4wIEwxMzYuMCAwLjAiLz48L2c+PC9nPjxjbGlwUGF0aCBpZD0iZmNVcCIgY2xpcFBhdGhVbml0cz0idXNlclNwYWNlT25Vc2UiPjxyZWN0IHg9Ii00MCIgeT0iLTYwIiB3aWR0aD0iMzgwIiBoZWlnaHQ9Ijg1Ii8+PC9jbGlwUGF0aD48Y2xpcFBhdGggaWQ9ImZjTG8iIGNsaXBQYXRoVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cmVjdCB4PSItNDAiIHk9IjI1IiB3aWR0aD0iMzgwIiBoZWlnaHQ9IjYwIi8+PC9jbGlwUGF0aD48ZyBjbGlwLXBhdGg9InVybCgjZmNVcCkiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE1MiA0OCkgc2NhbGUoMS4xKSB0cmFuc2xhdGUoLTE1MiAtNDgpIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNDcwRTYiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgPjxwYXRoIGQ9Ik0xOTAuMCAwLjAgTDE2Ny4wIDAuMCBMMTYwLjAgNy4wIEwxNjAuMCA0MC4wIE0xNjAuMCAyNC4wIEwxODIuMCAyNC4wIi8+PHBhdGggZD0iTTIzOC4wIDAuMCBMMjE1LjAgMC4wIEwyMDYuMCA5LjAgTDIwNi4wIDMxLjAgTDIxNS4wIDQwLjAgTDIzOC4wIDQwLjAiLz48L2c+PC9nPjxnIGNsaXAtcGF0aD0idXJsKCNmY0xvKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUyIDQ4KSBzY2FsZSgxLjEpIHRyYW5zbGF0ZSgtMTUyIC00OCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzhiNWEyYiIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLWxpbmVjYXA9InNxdWFyZSIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiA+PHBhdGggZD0iTTE5MC4wIDAuMCBMMTY3LjAgMC4wIEwxNjAuMCA3LjAgTDE2MC4wIDQwLjAgTTE2MC4wIDI0LjAgTDE4Mi4wIDI0LjAiLz48cGF0aCBkPSJNMjM4LjAgMC4wIEwyMTUuMCAwLjAgTDIwNi4wIDkuMCBMMjA2LjAgMzEuMCBMMjE1LjAgNDAuMCBMMjM4LjAgNDAuMCIvPjwvZz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc2LjEyIDIzLjIpIHNjYWxlKDEuMTU2MSkgdHJhbnNsYXRlKC03NSAtMjApIj48Y2lyY2xlIGN4PSI3NSIgY3k9IjIwIiByPSIxNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZThlY2YyIiBzdHJva2Utd2lkdGg9IjEyIi8+PHBhdGggZD0iTTU0LjAzIDYuMzggQTI1LjAgMjUuMCAwIDAgMSA4Mi4zMSAtMy45MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQ3MEU2IiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTk2LjA2IDMzLjQ3IEEyNS4wIDI1LjAgMCAwIDEgNjcuNjkgNDMuOTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI0NzBFNiIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+Cg==";
+function drawSplash() {
+  fillAll("#000");
+  const lw = 360, lh = 108, y0 = CY - lh / 2 - 14;
+  if (LOGO.complete && LOGO.naturalWidth) ctx.drawImage(LOGO, CX - lw / 2, y0, lw, lh);
+  textC(F_S, CX, y0 + lh + 44, "v0.46.0", "#7d8aa5", 1);
+}
+function render() {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX, CY, 240, 0, Math.PI * 2); ctx.clip();
+  if (booting) { fillAll("#000"); ctx.restore(); return; }
+  if (splashUntil) { drawSplash(); ctx.restore(); return; }
+  switch (gs.screen) {
+    case SC.AHI: drawAhiScreen(); break;
+    case SC.EDIT: drawEdit(); break;
+    case SC.WAIT: drawWait(); break;
+    case SC.MSG: drawMsg(); break;
+    case SC.CONFIRM: drawConfirm(); break;
+    case SC.OTA: drawOta(); break;
+    case SC.RC: drawRc(); break;
+    case SC.GPS: drawGps(); break;
+    default: drawList();
+  }
+  ctx.restore();
+}
+
+// ---- input handling ----
+function listBack() {
+  if (gs.screen === SC.MAIN) { gs.mainSel = gs.sel; leaveMenu(); }
+  else if (gs.screen === SC.GROUP) { gs.groupSel = 0; go(SC.MAIN, gs.mainSel); }
+  else if (gs.screen === SC.STATS || gs.screen === SC.CAL || gs.screen === SC.GS) go(SC.MAIN, gs.mainSel);
+  else if (gs.screen === SC.INFO) go(SC.GS, 4);
+}
+function listActivate() {
+  if (!gs.items.length) return;
+  const it = gs.items[gs.sel];
+  switch (it.kind) {
+    case IK.BACK: gs.mainSel = gs.sel; leaveMenu(); break;
+    case IK.RC: gs.mainSel = gs.sel; gs.rcData = 0; gs.rcReq = 0; gs.screen = SC.RC; gs.redraw = true; break;
+    case IK.GPS: gs.mainSel = gs.sel; gs.gpsData = 0; gs.gpsReq = 0; gs.gpsT = []; gs.gpsSv = []; gs.screen = SC.GPS; gs.redraw = true; break;
+    case IK.STATS: gs.mainSel = gs.sel; opStart(OP.STATS, "statsraw", "OK,stats", 6000, 2); waitFor(OP.STATS, SC.STATS); break;
+    case IK.GROUP: gs.mainSel = gs.sel; gs.curGroup = it.ref; go(SC.GROUP, 0); break;
+    case IK.CAL: gs.mainSel = gs.sel; go(SC.CAL, 0); break;
+    case IK.SAVE: gs.mainSel = gs.sel; confirm(CF.SAVE, SC.MAIN); break;
+    case IK.GSMENU: gs.mainSel = gs.sel; go(SC.GS, 0); break;
+    case IK.PARAM: gs.groupSel = gs.sel; gs.editRet = gs.screen; editOpen(it.ref); break;
+    case IK.LOCAL: editLocalOpen(it.ref); break;
+    case IK.ACT:
+      gs.groupSel = gs.sel;
+      if (it.ref === ACT.CALIB) confirm(CF.CALIB, SC.CAL);
+      else if (it.ref === ACT.LEVEL) confirm(CF.LEVEL, SC.CAL);
+      else if (it.ref === ACT.CURCAL) confirm(CF.CURCAL, SC.CAL);
+      else if (it.ref === ACT.PAIR) startPair(false);
+      else if (it.ref === ACT.OTA) confirm(CF.OTA, SC.GS);
+      else if (it.ref === ACT.FCINFO) { if (linkOk()) sendCmd("ver"); go(SC.INFO, 0); setTimeout(() => { if (gs.screen === SC.INFO) go(SC.INFO, gs.sel); }, 300); }
+      break;
+  }
+}
+function confirmDo(yes) {
+  const w = gs.confirmWhat;
+  if (!yes) { if (w === CF.SAVE_LEAVE) { gs.screen = SC.AHI; gs.redraw = true; return; } go(gs.retScreen, w === CF.SAVE ? gs.mainSel : (w === CF.OTA ? 3 : 0)); return; }
+  if (w === CF.SAVE_LEAVE || w === CF.SAVE) { opStart(OP.SAVE, "save", "OK,save", 2000, 2); waitFor(OP.SAVE, w === CF.SAVE ? SC.MAIN : SC.AHI); }
+  else if (w === CF.CALIB) { opStart(OP.CALIB, "calib", "OK,calib", 15000, 1); waitFor(OP.CALIB, SC.CAL); }
+  else if (w === CF.LEVEL) { opStart(OP.LEVEL, "level", "OK,level", 12000, 1); waitFor(OP.LEVEL, SC.CAL); }
+  else if (w === CF.CURCAL) { opStart(OP.CURCAL, "curcal", "OK,curcal", 5000, 1); waitFor(OP.CURCAL, SC.CAL); }
+  else if (w === CF.OTA) otaStart();
+}
+function handleEvent(e) {
+  gs.redraw = true;
+  if (splashUntil) { splashUntil = 0; return; }           // start picture: any input only skips it
+  if (gs.otaMode) { if (e.type === "long") reboot(); return; }
+  switch (gs.screen) {
+    case SC.AHI: if (e.type !== "turn") openMenu(); break;
+    case SC.EDIT:
+      if (e.type === "turn") editStep(e.n);
+      else if (e.type === "click") editCommit();
+      else if (e.type === "long") editCancel();
+      else if (e.type === "tap") { if (e.x < CX - 80) editStep(-1); else if (e.x > CX + 80) editStep(1); else editCommit(); }
+      break;
+    case SC.GPS: {
+      const nSel = Math.max(1, gs.gpsSv.length);
+      if (e.type === "turn") gs.gpsSel = (((gs.gpsSel + e.n) % nSel) + nSel) % nSel;
+      else if (e.type === "tap" && e.x < CX - 80) gs.gpsSel = (gs.gpsSel + nSel - 1) % nSel;
+      else if (e.type === "tap" && e.x > CX + 80) gs.gpsSel = (gs.gpsSel + 1) % nSel;
+      else go(SC.MAIN, gs.mainSel);
+      break;
+    }
+    case SC.RC: {
+      const nm = gs.rcOut.length ? Math.max(0, Math.min(5, gs.rcOut[0] | 0)) : 4, nSel = 16 + nm + 4;
+      if (e.type === "turn") gs.rcSel = (((gs.rcSel + e.n) % nSel) + nSel) % nSel;
+      else if (e.type === "tap" && e.x < CX - 80) gs.rcSel = (gs.rcSel + nSel - 1) % nSel;
+      else if (e.type === "tap" && e.x > CX + 80) gs.rcSel = (gs.rcSel + 1) % nSel;
+      else go(SC.MAIN, gs.mainSel);
+      break;
+    }
+    case SC.WAIT: if (e.type === "long" && gs.waitKind === WAIT_PAIR) { gs.pairing = false; go(SC.GS, 2); } break;
+    case SC.MSG:
+      if (e.type !== "turn") { if (gs.msg.next === SC.AHI) { gs.screen = SC.AHI; } else go(gs.msg.next, gs.msg.next === SC.GROUP || gs.msg.next === SC.CAL ? gs.groupSel : gs.msg.next === SC.MAIN ? gs.mainSel : 0); }
+      break;
+    case SC.CONFIRM:
+      if (e.type === "turn") gs.confirmSel = e.n > 0 ? 1 : 0;
+      else if (e.type === "click") confirmDo(gs.confirmSel === 1);
+      else if (e.type === "long") confirmDo(false);
+      else if (e.type === "tap" && e.y > 300) confirmDo(e.x > CX);
+      break;
+    default:
+      if (e.type === "turn") gs.sel = Math.max(0, Math.min(gs.items.length - 1, gs.sel + e.n));
+      else if (e.type === "click") listActivate();
+      else if (e.type === "long") listBack();
+      else if (e.type === "tap") { if (e.y < CY - 30) gs.sel = Math.max(0, gs.sel - 1); else if (e.y > CY + 30) gs.sel = Math.min(gs.items.length - 1, gs.sel + 1); else listActivate(); }
+  }
+  updState();
+}
+function turn(n) { const t = now(); gs.turnGap = t - gs.lastTurn; gs.lastTurn = t; handleEvent({ type: "turn", n }); spinRing(n); }
+
+function waitService() {
+  if (gs.screen !== SC.WAIT) return;
+  if (gs.waitKind === WAIT_PAIR) {
+    if (!gs.pairing) return;
+    if (now() - gs.pairT0 > 700 && !gs.pairFound && !fc.linkBad) gs.pairFound = "wovFC46_Bridge";
+    if (now() - gs.pairT0 >= 3000) {
+      gs.pairing = false;
+      if (gs.pairFound) { savePartner(gs.pairFound); message(TR("Gekoppelt", "Paired"), gs.pairFound + "\n" + macStr(BRIDGE_MAC), C.GRN, SC.GS); }
+      else message(TR("Keine Bridge gefunden", "No bridge found"), TR("Kopter einschalten (disarmiert, WLAN der Bridge an) und nahe an die Bodenstation halten.", "Switch the aircraft on (disarmed, WiFi of the bridge on) and keep it close to the ground station."), C.RED, SC.GS);
+    }
+    return;
+  }
+  const o = gs.op;
+  if (!o.done) return;
+  const k = o.kind;
+  gs.op = { kind: 0 };
+  if (!o.ok) { message(TR("Fehler", "Error"), o.msg, C.RED, k === OP.SET ? gs.editRet : (k === OP.STATS || k === OP.PDUMP || k === OP.SAVE ? SC.MAIN : SC.CAL)); return; }
+  switch (k) {
+    case OP.PDUMP: sendCmd("ver"); go(SC.MAIN, gs.mainSel); break;
+    case OP.SET: go(gs.editRet, gs.groupSel); break;
+    case OP.SAVE: if (gs.retScreen === SC.AHI) { gs.screen = SC.AHI; gs.redraw = true; } else go(SC.MAIN, gs.mainSel); showToast(TR("Gespeichert", "Saved")); break;
+    case OP.STATS: go(SC.STATS, 0); break;
+    case OP.CALIB: message(TR("IMU kalibriert", "IMU calibrated"), "", C.GRN, SC.CAL); break;
+    case OP.LEVEL: message(TR("Level gesetzt", "Level set"), `Roll ${numStr(pvGet("trim_roll"), 2)}°, Pitch ${numStr(pvGet("trim_pitch"), 2)}°\n` + TR("Noch speichern!", "Remember to save!"), C.GRN, SC.CAL); break;
+    case OP.CURCAL: message(TR("Nullpunkt gespeichert", "Zero point stored"), o.msg.slice(o.msg.lastIndexOf(",") + 1) + " mV", C.GRN, SC.CAL); break;
+  }
+}
+
+// ---- firmware update over WiFi (simulated) ----
+function otaStart() {
+  gs.otaMode = true; gs.pairing = false;
+  gs.ota = { state: 0, total: 0, done: 0, err: "", restartAt: 0 };
+  gs.qr = qrMake("WIFI:T:WPA;S:wovGS;P:wovGS123;;");
+  gs.screen = SC.OTA; gs.redraw = true;
+  log("sys", PT("— Firmware-Update: WLAN wovGS, http://wovGS.local", "— firmware update: WiFi wovGS, http://wovGS.local"));
+  updButtons();
+}
+function otaSend(good) {
+  if (!gs.otaMode || gs.ota.state === 1 || gs.ota.state === 2) return;
+  const o = gs.ota;
+  Object.assign(o, { state: 1, total: 1173 * 1024 + 312, done: 0, err: "" });
+  const t0 = now();
+  const tick = () => {
+    if (!gs.otaMode || o.state !== 1) return;
+    o.done = Math.min(o.total, (now() - t0) / 7000 * o.total);
+    gs.redraw = true;
+    if (o.done >= o.total) {
+      if (good) { o.state = 2; setTimeout(reboot, 1500); }
+      else { o.state = 3; o.err = TR("Keine Firmware der Bodenstation (falsche .bin-Datei?)", "Not a ground station firmware (wrong .bin file?)"); }
+      updButtons();
+      return;
+    }
+    setTimeout(tick, 120);
+  };
+  tick();
+  updButtons();
+}
+function reboot() {
+  booting = 1; render();
+  log("sys", PT("— Neustart der Bodenstation", "— ground station restarts"));
+  setTimeout(() => {
+    booting = 0;
+    splashUntil = now() + 3000;
+    Object.assign(gs, { otaMode: false, screen: SC.AHI, paramsOk: false, dirty: false, op: { kind: 0 }, lastA: 0, redraw: true, mainSel: 0 });
+    gs.paired = store("wovGS.paired") === "1";
+    if (!gs.paired) startPair(true);
+    updButtons();
+  }, 900);
+}
+
+// ---- main loop ----
+let lastBridge = 0, lastHb = 0;
+function tick() {
+  const t = now();
+  simAttitude(t);
+  if (!booting) {
+    if (t - lastBridge >= 50) { lastBridge = t; bridgeTick(); }
+    // automatic search without partner: the bridge answers if its radio is on (disarmed)
+    if (gs.pairing && gs.pairAuto && t - gs.pairT0 > 1400 && !fc.linkBad && !fc.armed) { gs.pairing = false; savePartner("wovFC46_Bridge"); gs.redraw = true; }
+    if (t - gs.aRateT >= 1000) { gs.aRate = gs.aCount; gs.aCount = 0; gs.aRateT = t; }
+    opService();
+    if (gs.armed && linkOk() && gs.screen !== SC.AHI && !gs.otaMode) { gs.op = { kind: 0 }; gs.screen = SC.AHI; gs.redraw = true; }
+    const ok = linkOk();
+    if (ok !== gs.wasOk) {
+      if (!ok) gs.paramsOk = false;
+      gs.wasOk = ok; gs.redraw = true;
+      if (gs.screen === SC.MAIN) { if (ok && !gs.paramsOk) openMenu(); else go(SC.MAIN, gs.sel); }
+    }
+    waitService();
+    if (gs.screen === SC.RC && linkOk() && (!gs.rcReq || t - gs.rcReq >= 1000)) { gs.rcReq = t; sendCmd("gsrc"); }
+    if (gs.screen === SC.GPS && linkOk() && (!gs.gpsReq || t - gs.gpsReq >= 1000)) { gs.gpsReq = t; sendCmd("gsgps"); }
+    if (gs.screen === SC.GPS && gs.gpsData && t - gs.gpsData > 2500 && t - gs.gpsData < 2600) gs.redraw = true;
+    if (gs.screen === SC.RC && gs.rcData && t - gs.rcData > 1500 && t - gs.rcData < 1600) gs.redraw = true;
+    if (gs.screen === SC.WAIT) gs.redraw = true;
+    if (gs.toastUntil && t > gs.toastUntil) { gs.toastUntil = 0; gs.redraw = true; }
+    if (gs.screen === SC.AHI && t - lastHb > 500) { lastHb = t; gs.redraw = true; }
+  }
+  if (splashUntil && t >= splashUntil) { splashUntil = 0; gs.redraw = true; }
+  if (gs.redraw) { gs.redraw = false; render(); }
+  if (t - lastState > 250) { lastState = t; updState(); }
+  requestAnimationFrame(tick);
+}
+let lastState = 0;
+
+// =====================================================================
+// PAGE: knob, touch, keys, demo controls
+// =====================================================================
+const ring = document.getElementById("ring");
+let ringRot = 0;
+function spinRing(n) { ringRot += n * 18; ring.style.setProperty("--rot", ringRot + "deg"); }
+// knob press: short = click, held 0.6 s = long (fires while held, as on the station)
+let pressT = null, pressLong = false;
+function pressDown() { if (pressT) return; pressLong = false; pressT = setTimeout(() => { pressLong = true; handleEvent({ type: "long" }); }, LONG_MS); }
+function pressUp() { if (!pressT) return; clearTimeout(pressT); pressT = null; if (!pressLong) handleEvent({ type: "click" }); }
+const bPress = document.getElementById("bPress");
+bPress.addEventListener("pointerdown", (e) => { e.preventDefault(); pressDown(); });
+bPress.addEventListener("pointerup", pressUp);
+bPress.addEventListener("pointerleave", () => { if (pressT && !pressLong) { clearTimeout(pressT); pressT = null; } });
+document.getElementById("bL").addEventListener("click", () => turn(-1));
+document.getElementById("bR").addEventListener("click", () => turn(1));
+// ring: drag around the centre or mouse wheel (one step per 18 deg, as a detent of the encoder)
+let dragA = null, dragAcc = 0;
+const angOf = (e) => { const r = ring.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+ring.addEventListener("pointerdown", (e) => {
+  if (e.target === cv) return;
+  dragA = angOf(e); dragAcc = 0; ring.setPointerCapture(e.pointerId); ring.classList.add("drag");
+});
+ring.addEventListener("pointermove", (e) => {
+  if (dragA === null) return;
+  const a = angOf(e);
+  let d = a - dragA; if (d > 180) d -= 360; if (d < -180) d += 360;
+  dragA = a; dragAcc += d;
+  while (dragAcc >= 18) { dragAcc -= 18; turn(1); }
+  while (dragAcc <= -18) { dragAcc += 18; turn(-1); }
+});
+ring.addEventListener("pointerup", () => { dragA = null; ring.classList.remove("drag"); });
+let wheelAcc = 0;
+ring.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  wheelAcc += e.deltaY;
+  while (wheelAcc >= 40) { wheelAcc -= 40; turn(1); }
+  while (wheelAcc <= -40) { wheelAcc += 40; turn(-1); }
+}, { passive: false });
+// touch on the display: tap, or touch and hold (0.7 s) = back
+let touchT = null, touchLong = false, touchXY = null;
+const scrXY = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * 480 / r.width, y: (e.clientY - r.top) * 480 / r.height }; };
+cv.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); e.stopPropagation();
+  touchXY = scrXY(e); touchLong = false;
+  touchT = setTimeout(() => { touchLong = true; handleEvent({ type: "long" }); }, LONG_MS + 100);
+});
+cv.addEventListener("pointerup", () => { if (!touchT) return; clearTimeout(touchT); touchT = null; if (!touchLong) handleEvent({ type: "tap", x: touchXY.x, y: touchXY.y }); });
+cv.addEventListener("pointerleave", () => { if (touchT) { clearTimeout(touchT); touchT = null; } });
+// keys
+let keyDown = false;
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); turn(1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); turn(-1); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!keyDown) { keyDown = true; pressDown(); } }
+  else if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); handleEvent({ type: "long" }); }
+});
+document.addEventListener("keyup", (e) => { if ((e.key === "Enter" || e.key === " ") && keyDown) { keyDown = false; pressUp(); } });
+
+// demo controls
+const $ = (id) => document.getElementById(id);
+function updButtons() {
+  $("bFlight").textContent = fc.flight ? PT("Demo-Flug läuft …", "Demo flight running …") : PT("Demo-Flug starten", "Start demo flight");
+  $("bFlight").disabled = !!fc.flight;
+  $("bArm").textContent = fc.armed ? PT("Disarmieren", "Disarm") : PT("Armieren", "Arm");
+  $("bArm").disabled = !!fc.flight;
+  $("bLink").classList.toggle("on", fc.linkBad);
+  $("bLink").textContent = fc.linkBad ? PT("Verbindung wiederherstellen", "Restore link") : PT("Verbindung stören", "Disturb link");
+  $("bArmoff").textContent = fc.vals.wifi_armoff > 0.5 ? PT("wifi_armoff = 1 (WLAN im Flug aus)", "wifi_armoff = 1 (WiFi off in flight)") : PT("wifi_armoff = 0 (WLAN bleibt an)", "wifi_armoff = 0 (WiFi stays on)");
+  $("otaRow").hidden = !gs.otaMode;
+  $("bOtaOk").disabled = $("bOtaBad").disabled = gs.ota.state === 1 || gs.ota.state === 2;
+}
+function updState() {
+  const yes = PT("ja", "yes"), no = PT("nein", "no");
+  const dot = (c) => `<i class="dot" style="background:${c}"></i>`;
+  const radioInFlight = fc.vals.wifi_armoff < 0.5 || gs.flightOn;
+  const radio = gs.otaMode ? PT("Bodenstation im Update-Modus (WLAN wovGS)", "ground station in update mode (WiFi wovGS)")
+    : !fc.armed ? PT("WLAN + ESP-NOW (am Boden)", "WiFi + ESP-NOW (on the ground)")
+    : fc.vals.wifi_armoff < 0.5 ? PT("WLAN bleibt an + ESP-NOW", "WiFi stays on + ESP-NOW")
+    : radioInFlight ? PT("nur ESP-NOW, ohne Access Point", "ESP-NOW only, no access point") : PT("aus (Bridge im Flug still)", "off (bridge silent in flight)");
+  $("state").innerHTML = [
+    [PT("Gekoppelt", "Paired"), gs.paired ? dot("var(--ok)") + yes + " (wovFC46_Bridge)" : dot("var(--warn)") + no],
+    [PT("Daten", "Data"), linkOk() ? dot("var(--ok)") + gs.aRate + PT(" Lage-Pakete/s", " attitude packets/s") : dot("var(--bad)") + PT("keine", "none")],
+    [PT("Fahrzeug", "Vehicle"), (fc.armed ? dot("var(--bad)") + PT("armiert", "armed") : dot("var(--ok)") + PT("disarmiert", "disarmed")) + ` · Roll ${fc.roll.toFixed(0)}° · Pitch ${fc.pitch.toFixed(0)}°`],
+    [PT("Bridge-Funk", "Bridge radio"), radio],
+    [PT("Horizont im Flug", "Horizon in flight"), gs.flightOn ? PT("an", "on") : PT("aus", "off")],
+    [PT("Parameter", "Parameters"), gs.paramsOk ? PT("geladen", "loaded") + (gs.dirty ? PT(" · ungespeichert", " · unsaved") : "") : PT("nicht geladen", "not loaded")],
+  ].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join("");
+}
+$("bFlight").addEventListener("click", () => { fc.flight = { t0: now() }; log("sys", PT("— Demo-Flug: 3 s am Boden, 31 s Flug mit Rolle und Looping-Ansatz, Landung", "— demo flight: 3 s on the ground, 31 s flight with a roll and a pitch-up, landing")); updButtons(); });
+$("bArm").addEventListener("click", () => { fc.armed = !fc.armed; if (fc.armed) fc.armCount++; log("sys", fc.armed ? PT("— armiert", "— armed") : PT("— disarmiert", "— disarmed")); updButtons(); });
+$("bLink").addEventListener("click", () => { fc.linkBad = !fc.linkBad; log("sys", fc.linkBad ? PT("— Funkverbindung gestört", "— radio link disturbed") : PT("— Funkverbindung wieder da", "— radio link back")); updButtons(); });
+$("bArmoff").addEventListener("click", () => { fc.vals.wifi_armoff = fc.vals.wifi_armoff > 0.5 ? 0 : 1; if (gs.pv.wifi_armoff) gs.pv.wifi_armoff.v = fc.vals.wifi_armoff; updButtons(); updState(); });
+$("bUnpair").addEventListener("click", () => { store("wovGS.paired", "0"); log("sys", PT("— Kopplung gelöscht", "— pairing forgotten")); reboot(); });
+$("bReboot").addEventListener("click", reboot);
+$("bOtaOk").addEventListener("click", () => otaSend(true));
+$("bOtaBad").addEventListener("click", () => otaSend(false));
+for (const [id, key, v] of [["sRoll", "manualRoll", "vRoll"], ["sPitch", "manualPitch", "vPitch"]]) {
+  $(id).addEventListener("input", (e) => { fc[key] = +e.target.value; $(v).textContent = e.target.value + "°"; });
+}
+document.querySelectorAll("#langSeg button").forEach(b => b.addEventListener("click", () => {
+  pageLang = b.dataset.l; store("wovLang", pageLang);
+  fc.vals.lang = pageLang === "en" ? 1 : 0;                      // as if set in the configurator: the station follows "lang"
+  if (gs.pv.lang) gs.pv.lang.v = fc.vals.lang;
+  gs.lang = fc.vals.lang;
+  if ([SC.MAIN, SC.GROUP, SC.STATS, SC.CAL, SC.GS, SC.INFO].includes(gs.screen)) go(gs.screen, gs.sel);
+  gs.redraw = true; pageTexts(); updState();
+}));
+
+// start
+setupCanvas();
+window.addEventListener("resize", () => { setupCanvas(); gs.redraw = true; });
+gs.paired = store("wovGS.paired") === "1";
+if (!gs.paired) startPair(true);
+log("sys", PT("— Demo-Modus: simulierte Bridge und Flugsteuerung (wovFC v0.46.0, Rivus3)", "— demo mode: simulated bridge and flight controller (wovFC v0.46.0, Rivus3)"));
+pageTexts(); updState(); applyBright();
+splashUntil = now() + 3000;
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
