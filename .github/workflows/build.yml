@@ -1,11 +1,12 @@
-# Compiles all four firmware variants on every push and pull request (GitHub Actions, free for public repos).
-# A red X in the tab "Actions" shows the exact compiler error. When a release is published, the four files are
+# Compiles all firmware variants on every push and pull request (GitHub Actions, free for public repos).
+# A red X in the tab "Actions" shows the exact compiler error. When a release is published, the files are
 # attached to it, ready for the firmware update over WiFi (no Arduino IDE needed).
 #
-#   FC  Teensy 4.0           wovFCxx_FC_Teensy40.hex   (variant A)
-#   FC  ESP32 #1             wovFCxx_FC_ESP32.bin      (variant B)
-#   Bridge for the Teensy    wovFCxx_Bridge_UART.bin   (variant A, WOVFC_LINK_SPI 0)
-#   Bridge for ESP32 #1      wovFCxx_Bridge_SPI.bin    (variant B, WOVFC_LINK_SPI 1)
+#   FC  ESP32 #1             wovFCxx_FC.bin            (since v0.46.0 the only hardware, no Teensy any more)
+#   Bridge ESP32 #2          wovFCxx_Bridge.bin
+#   Ground station           wovFCxx_Ground_Knob18.bin       (Waveshare ESP32-S3-Knob-Touch-LCD-1.8, since v0.44.7)
+#   Ground station           wovFCxx_Ground_CrowPanel21.bin  (Elecrow CrowPanel 2.1" rotary display, since v0.44;
+#                            first upload over USB, needs the library "GFX Library for Arduino")
 name: Build firmware
 
 on:
@@ -24,11 +25,11 @@ env:
   # Board settings as in the README. To pin the ESP32 core, write e.g. esp32:esp32@3.3.5
   ESP32_CORE: esp32:esp32
   ESP32_URL: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
-  TEENSY_URL: https://www.pjrc.com/teensy/package_teensy_index.json
   # Waveshare ESP32-S3-Zero: "USB CDC On Boot = Enabled" is the default of this board (option id "default"!)
   FQBN_ESP_FC: esp32:esp32:waveshare_esp32_s3_zero:PartitionScheme=min_spiffs
   FQBN_ESP_BRIDGE: esp32:esp32:waveshare_esp32_s3_zero:PSRAM=enabled,PartitionScheme=min_spiffs
-  FQBN_TEENSY: teensy:avr:teensy40:usb=serial,speed=600
+  # Elecrow CrowPanel 2.1" (ESP32-S3R8, 16 MB flash, octal PSRAM): "ESP32S3 Dev Module"
+  FQBN_ESP_GS: esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=fatflash,PSRAM=opi,CDCOnBoot=cdc   # = firmware/*_Ground/sketch.yaml
 
 jobs:
   build:
@@ -38,10 +39,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: FC_Teensy40, sketch: FC,     board: teensy, spi: "",  ext: hex }
-          - { name: FC_ESP32,    sketch: FC,     board: esp_fc, spi: "",  ext: bin }
-          - { name: Bridge_UART, sketch: Bridge, board: esp_br, spi: "0", ext: bin }
-          - { name: Bridge_SPI,  sketch: Bridge, board: esp_br, spi: "1", ext: bin }
+          - { name: FC,     sketch: FC,     board: esp_fc, ext: bin }
+          - { name: Bridge, sketch: Bridge, board: esp_br, ext: bin, libs: "NimBLE-Arduino" }   # BLE for wovWatch (v0.45)
+          - { name: Ground_CrowPanel21, sketch: Ground, board: esp_gs, gsb: "1", ext: bin, libs: "GFX Library for Arduino" }
+          - { name: Ground_Knob18,      sketch: Ground, board: esp_gs, gsb: "2", ext: bin, libs: "GFX Library for Arduino" }
     steps:
       - uses: actions/checkout@v6
 
@@ -50,9 +51,18 @@ jobs:
       - name: Install board package
         # up to 3 attempts: the download servers of the board packages fail now and then
         run: |
-          if [ "${{ matrix.board }}" = "teensy" ]; then url="$TEENSY_URL"; core="teensy:avr"; else url="$ESP32_URL"; core="$ESP32_CORE"; fi
+          url="$ESP32_URL"; core="$ESP32_CORE"
           for i in 1 2 3; do
             if arduino-cli core update-index --additional-urls "$url" && arduino-cli core install "$core" --additional-urls "$url"; then exit 0; fi
+            echo "Attempt $i failed, retrying in 30 s ..."; sleep 30
+          done
+          exit 1
+
+      - name: Install libraries
+        if: matrix.libs != ''
+        run: |
+          for i in 1 2 3; do
+            if arduino-cli lib update-index && arduino-cli lib install "${{ matrix.libs }}"; then exit 0; fi
             echo "Attempt $i failed, retrying in 30 s ..."; sleep 30
           done
           exit 1
@@ -63,15 +73,15 @@ jobs:
           dir=$(ls -d firmware/wovFC*_${{ matrix.sketch }} | sort | tail -n 1)    # e.g. firmware/wovFC43_FC
           base=$(basename "$dir" "_${{ matrix.sketch }}")                         # e.g. wovFC43
           case "${{ matrix.board }}" in
-            teensy) fqbn="$FQBN_TEENSY" ;;
             esp_fc) fqbn="$FQBN_ESP_FC" ;;
+            esp_gs) fqbn="$FQBN_ESP_GS" ;;
             *)      fqbn="$FQBN_ESP_BRIDGE" ;;
           esac
           echo "Sketch $dir, board $fqbn"
           arduino-cli board details -b "$(echo "$fqbn" | cut -d: -f1-3)" || true    # lists the board options (for a wrong option id)
           flags=()
-          if [ -n "${{ matrix.spi }}" ]; then
-            flags+=(--build-property "compiler.cpp.extra_flags=-DWOVFC_LINK_SPI=${{ matrix.spi }}")
+          if [ -n "${{ matrix.gsb }}" ]; then                  # ground station: which display (GS_BOARD)
+            flags+=(--build-property "compiler.cpp.extra_flags=-DGS_BOARD=${{ matrix.gsb }}")
           fi
           arduino-cli compile --fqbn "$fqbn" --warnings default --output-dir out "${flags[@]}" "$dir"
           mkdir -p dist
