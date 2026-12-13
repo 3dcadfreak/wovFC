@@ -47,6 +47,8 @@
       <span data-de="Goblin130, Bicopter-Tailsitter, 4 Minuten, 14 Transitionen: 3D-Wiedergabe und Diagramme.">Goblin130 bicopter tailsitter, 4 minutes, 14 transitions: 3D replay and charts.</span></a>
     <a class="card" id="ovLink" href="overlay-studio/?lang=en&amp;log=../demo/wovFC_log00063.bin"><b>Overlay Studio</b>
       <span data-de="Aus demselben Fluglog ein Green-Screen-Video-Overlay (MP4) machen. Chrome, Edge, Safari ab 16.4.">Turn the same flight log into a green-screen video overlay (MP4). Chrome, Edge, Safari 16.4+.</span></a>
+    <a class="card" id="gsLink" href="ground/?lang=en"><b data-de="Bodenstation (Emulator)">Ground station (emulator)</b>
+      <span data-de="Das runde 2,1″-Display mit Drehknopf: Horizont, Demo-Flug, Menüs, Parameter, Statistik, WLAN-Update.">The round 2.1″ display with knob: horizon, demo flight, menus, parameters, statistics, WiFi update.</span></a>
     <a class="card" href="demo/wovFC_log00063.bin" download><b data-de="Fluglog herunterladen">Download the flight log</b>
       <span data-de="wovFC_log00063.bin, ArduPilot-DataFlash-Format (12 MB). Ohne GPS, daher keine Positionsdaten.">wovFC_log00063.bin, ArduPilot DataFlash format (12 MB). Without GPS, so no position data.</span></a>
   </div>
@@ -81,6 +83,7 @@
     document.querySelectorAll("[data-de-alt]").forEach(e => { e.alt = l === "de" ? e.dataset.deAlt : e.dataset.enAlt; });
     document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
     document.getElementById("ovLink").href = "overlay-studio/?lang=" + l + "&log=../demo/wovFC_log00063.bin";
+    document.getElementById("gsLink").href = "ground/?lang=" + l;
     document.getElementById("ghLink").href = "https://github.com/3dcadfreak/wovFC" + (l === "de" ? "/blob/main/README.de.md" : "");
     store("wovLang", l); store("wovOverlay.lang", JSON.stringify(l));   // the Overlay Studio stores JSON
   }
