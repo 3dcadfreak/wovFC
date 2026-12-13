@@ -1,0 +1,6 @@
+# arduino-cli (compile in this folder without --fqbn) takes the board and its settings from here. The Arduino IDE does
+# NOT read this file: there set the board once by hand (it is remembered per sketch path, so keep a fixed work folder).
+# Ground station (Elecrow CrowPanel 2.1" or Waveshare ESP32-S3-Knob-Touch-LCD-1.8, choose with GS_BOARD in the sketch):
+# ESP32S3 Dev Module, 16 MB flash, OPI PSRAM (picture memory),
+# two 2 MB firmware slots (update over WiFi), USB CDC On Boot (serial monitor). Library: "GFX Library for Arduino".
+default_fqbn: esp32:esp32:esp32s3:FlashSize=16M,PartitionScheme=fatflash,PSRAM=opi,CDCOnBoot=cdc

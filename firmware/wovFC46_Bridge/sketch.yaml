@@ -1,0 +1,7 @@
+# arduino-cli (compile in this folder without --fqbn) takes the board and its settings from here. The Arduino IDE does
+# NOT read this file: there set the board once by hand (it is remembered per sketch path, so keep a fixed work folder).
+# Bridge = ESP32 #2 (ESP32-S3-Zero on the carrier board v1.0).
+# PSRAM on (2 MB QSPI), partition scheme with OTA (update over WiFi).
+# Library: "NimBLE-Arduino" by h2zero, 2.x (Bluetooth LE for wovWatch; WOVFC_BLE 0 builds without it).
+# The serial monitor needs "USB CDC On Boot" = "Enabled" (default from esp32 3.3.5 on; set it once by hand if older).
+default_fqbn: esp32:esp32:waveshare_esp32_s3_zero:PSRAM=enabled,PartitionScheme=min_spiffs
